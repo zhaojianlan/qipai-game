@@ -438,14 +438,28 @@ class _ShopPageState extends State<ShopPage> {
 
   /// 商品图标：有素材用素材，没有素材画程序化圆形头像占位。
   Widget _itemAvatar(ShopItem item) {
+    final accent = Color(item.rarity.colorValue);
     if (item.hasAsset) {
-      return Image.asset(
-        item.assetPath,
+      // 素材是 256x256 的透明 PNG 半身像，裁成圆形 + 稀有度描边，
+      // 和程序化占位头像保持同样的视觉规格。
+      return Container(
         width: 40,
         height: 40,
-        fit: BoxFit.cover,
-        // 素材缺失时回落程序化占位，不让页面报错
-        errorBuilder: (_, __, ___) => _placeholderAvatar(item),
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppTheme.bgDeep.withValues(alpha: 0.65),
+          border: Border.all(color: accent.withValues(alpha: 0.9), width: 1.6),
+          boxShadow: [
+            BoxShadow(color: accent.withValues(alpha: 0.22), blurRadius: 10),
+          ],
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Image.asset(
+          item.assetPath,
+          fit: BoxFit.cover,
+          // 素材缺失时回落程序化占位，不让页面报错
+          errorBuilder: (_, __, ___) => _placeholderAvatar(item),
+        ),
       );
     }
     return _placeholderAvatar(item);

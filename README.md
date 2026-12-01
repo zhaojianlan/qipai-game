@@ -21,7 +21,8 @@ packages/player_profile/   纯 Dart 玩家档案（钱包 / 商城 / 头衔，�
 apps/client/               Flutter 客户端 → Android APK / 鸿蒙 HAP
 apps/server/               Dart WebSocket 服务端 → 公网权威裁决
 assets/art_b64/            AI 生成的 UI 美术（base64 存储）
-assets/chars/drafts/       AI 生成的人物方向稿（3 个方向 × 男女）
+apps/client/assets/chars/ AI 生成的写实国潮人物立绘（透明 PNG，直接进客户端包）
+assets/chars/drafts/       早期人物方向稿（历史对照）
 ```
 
 **关键设计**：客户端与服务端**共用同一份 `game_core`**，
@@ -35,7 +36,7 @@ assets/chars/drafts/       AI 生成的人物方向稿（3 个方向 × 男女�
 | **只做横屏** | 锁定 landscape，手牌**水平整齐直排**（不扇形），17 张几乎完全展开 |
 | 人机对战 | 本地演示牌桌（AI 出牌提示），打完一局结算金币 / 积分 |
 | **局域网联机** | 房主手机即服务器；同 WiFi / 热点下搜房加入；房主可把空位设为电脑玩家 |
-| **商城** | 游戏币 + 积分双货币；8 件服装 + 4 位角色，可购买、穿戴、换角色 |
+| **商城** | 游戏币 + 积分双货币；8 件服装 + 4 位角色（**AI 生成的写实国潮立绘**），可购买、穿戴、换角色 |
 | **头衔** | 王者荣耀式 8 档段位（青铜 → 传说王者），按段位分自动晋升 |
 
 ### 局域网联机怎么玩
@@ -57,8 +58,9 @@ assets/chars/drafts/       AI 生成的人物方向稿（3 个方向 × 男女�
 | 玩家档案（钱包 / 商城 / 头衔） | ✅ | 57 个单测全绿 |
 | 服务端协议层 | ✅ | 11 个单测（畸形 JSON 不许变成合法指令、牌编码越界要拒） |
 | 端到端联机（3 客户端，公网服务端） | ✅ | 13 项检查全通过 |
-| 客户端 UI（大厅/牌桌/局域网/商城/头衔） | ✅ | 53 个测试全绿（含几何 + 像素级） |
-| UI 真实渲染快照 | ✅ | 9 张 2340×1080 PNG，跑一次测试即重新生成 |
+| 客户端 UI（大厅/牌桌/局域网/商城/头衔） | ✅ | 55 个测试全绿（含几何 + 像素级） |
+| 人物立绘（4 角色 + 8 服装） | ✅ | 12 张 AI 写实国潮半身像，抠图透明底，商城 / 大厅已接真实头像 |
+| UI 真实渲染快照 | ✅ | 11 张 2340×1080 PNG，跑一次测试即重新生成 |
 | 源码托管（GitHub） | ✅ | `zhaojianlan/qipai-game`（public），逐文件 SHA 校验一致 |
 | GitHub Actions CI | ⚠️ | 工作流已写好（`.github/workflows/ci.yml`），但**连接器推不上去**（见下） |
 | Android APK | ✅ | release |
@@ -68,16 +70,16 @@ assets/chars/drafts/       AI 生成的人物方向稿（3 个方向 × 男女�
 ### 构建产物
 
 ```
-dist/qipai-release.apk                                 (50.2MB, 2026-12-02)
-dist/qipai-release-unsigned.hap                        (24.3MB, release 免签名, 2026-12-02)
+dist/qipai-release.apk                                 (51.3MB, 2026-12-02)
+dist/qipai-release-unsigned.hap                        (25.1MB, release 免签名, 2026-12-02)
 dist/qipai-debug-unsigned.hap                          (97.6MB, 上一轮 debug 产物)
 ```
 
 SHA256：
 
 ```
-qipai-release.apk           0B26F65705544E5FC2A76E9579268AFF58F207913D6C2409AF73A8B25E2C811A
-qipai-release-unsigned.hap  1C85D48FBF4B9C18EF80BD4A5386565A0BB9F27E663646DEABDA72E00FA4C004
+qipai-release.apk           A4D5B7BA0A41C493D18D97D33685A1EB4760E130B73787E73EF99136D2ABBF7C
+qipai-release-unsigned.hap  F76B2062590008A452609AC339A39D6D5AF96021D9DC7AE700BFD181112B30FA
 ```
 
 ### UI 真实渲染快照
@@ -92,17 +94,25 @@ cd apps/client && flutter test test/ui_snapshot_test.dart
 | 场景 | 文件 |
 |---|---|
 | 大厅 | `docs/ui/lobby.png` |
+| 大厅（已装备角色，头像显示真人立绘） | `docs/ui/lobby_equipped.png` |
 | 斗地主牌桌 | `docs/ui/table_doudizhu.png` |
 | 斗地主选牌态 | `docs/ui/table_doudizhu_selected.png` |
 | 三打哈牌桌（4 人） | `docs/ui/table_sandaha.png` |
 | 局域网搜索页 | `docs/ui/lan_search.png` |
 | 局域网房间座位板 | `docs/ui/lan_room.png` |
 | 局域网对局牌桌 | `docs/ui/lan_table.png` |
-| 商城 | `docs/ui/shop.png` |
+| 商城（服装页） | `docs/ui/shop.png` |
+| 商城（角色页） | `docs/ui/shop_chars.png` |
 | 头衔页 | `docs/ui/titles.png` |
 
 > 仓库里存的是 **600px 降采样版**（`assets/ui_b64/*.b64`，PNG 无法直连 GitHub
 > 文本接口），跑 `python tools/restore_binaries.py` 可还原。
+>
+> ⚠️ 快照变了要**连着 base64 一起重生成**，否则仓库里存的是旧图：
+> ```bash
+> python tools/make_ui_b64.py      # 重新生成降采样预览
+> python tools/verify_ui_b64.py    # 校验预览与当前 PNG 逐字节一致
+> ```
 
 ### 鸿蒙构建（一次性环境准备）
 
@@ -212,7 +222,7 @@ python tools/verify_remote.py tools/manifest_full.json   # 逐文件比对远端
 > 而且鸿蒙 fork（`oh-3.50.0-preview`）还没提供 `material_ui`，迁移要另开一条线。
 > error / warning 仍然会让 CI 失败。
 
-本地按同一套命令演练过，全绿（224 个单测 + 13 项端到端检查）。
+本地按同一套命令演练过，全绿（226 个单测 + 13 项端到端检查）。
 
 ### 测试都在守什么
 
@@ -230,7 +240,7 @@ python tools/verify_remote.py tools/manifest_full.json   # 逐文件比对远端
 | `apps/client/test/shop_page_test.dart` | 商城：分类切换、分页、购买后余额变化 |
 | `apps/client/test/title_page_test.dart` | 头衔：当前档位、进度、分页 |
 | `apps/client/test/widget_test.dart` | 大厅入口、牌桌渲染、牌面数据正确性 |
-| `apps/client/test/ui_snapshot_test.dart` | 出真实渲染 PNG（不是断言像素，是给人看的） |
+| `apps/client/test/ui_snapshot_test.dart` | 出真实渲染 PNG（不是断言像素，是给人看的）；含大厅已装备角色、商城角色页两个新场景 |
 
 ## 美术
 
@@ -262,15 +272,32 @@ AI 出图无法保证，且放大后模糊。
 > 否则 alpha 被丢掉、抠图预览和原图字节完全一样（还原出来还是宝蓝背景）。
 > 带 alpha 的走 `FASTOCTREE` 量化。详见 DESIGN.md 坑 25。
 
-### 人物素材（方向稿待拍板）
+### 人物素材（写实真人 · 国潮古风）
 
-`assets/chars/drafts/` 下是 AI 生成的 3 个方向稿（每个方向男女各一张，另有透明抠图版）：
+方向已定：**真实人物 AI 生成，不要二次元**。
 
-| 方向 | 风格 | 结论 |
-|---|---|---|
-| A | 国潮写实 | 质感好，但背景是宝蓝需抠图；小尺寸头像细节糊 |
-| **B** | **国潮二次元赛璐璐** | **推荐** —— 翡翠绿 + 暗金正好对上整体风格，80px 圆头像男女都清晰，换装图层最易做 |
-| C | 扁平 Q 版 | 女可用；男构图失败（空画布） |
+`apps/client/assets/chars/` 下是 **12 张正式素材**（256×256 透明 PNG 半身像），
+对应商城里的 8 件服装 + 4 位角色，全部由 AI 生成：
 
-定了方向后批量生成角色 + 服装，接进商城的 `assetPath` 即可自动从
-程序化占位头像切换成真实立绘。
+| 类别 | 素材 |
+|---|---|
+| 角色（4） | `char_moyi_ke` 墨衣客 · `char_qingshan_shusheng` 青衫书生 · `char_hongyi_xianv` 红衣侠女 · `char_baima_jianke` 白发剑客 |
+| 服装（8） | `outfit_yunwen_jinpao` 云纹锦袍 · `outfit_liuyun_jian` 流云肩 · `outfit_anwen_xuanjia` 暗纹玄甲 · `outfit_cuijin_xiapei` 翠金霞帔 · `outfit_zijin_xiaoyi` 紫绛绡金衣 · `outfit_baiyun_dieyi` 白云叠影氅 · `outfit_xingchen_daopao` 星辰袍 · `outfit_longwen_jinyi` 龙纹金缕衣 |
+
+风格统一的做法：把两张写实方向稿当**参考图**（`reference_images`）喂给出图模型，
+12 张素材共用同一套光线 / 配色 / 渲染质感。
+
+生产链路（`tools/` 下三个脚本，可重复执行）：
+
+```bash
+python tools/make_char_requests.py    # 上传参考图 + 生成 12 条出图请求
+#   → mcode-tools connector call connector__matrix__generate_image --args-file tools/char_batch1.json
+python tools/build_char_assets.py     # 下载 → 抠图 → 缩放到 256 → 落到客户端 assets
+python tools/wire_char_assets.py      # 把 assetPath 写进商城清单
+```
+
+> 商城与大厅的圆形头像用 `ClipOval` + 稀有度描边，和程序化占位头像同一套视觉规格；
+> 素材缺失时自动回落占位，页面不会报错。
+>
+> `assets/chars/drafts/` 下还留着最初的 3 个方向稿（A 写实 / B 二次元 / C 扁平 Q 版），
+> 只是历史对照，实际游戏里用的是上面那 12 张。

@@ -8,6 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lan_core/lan_core.dart';
 import 'package:player_profile/player_profile.dart';
 import 'package:qipai_client/core/game_types.dart';
+import 'package:qipai_client/core/profile_scope.dart';
 import 'package:qipai_client/net/game_client.dart';
 import 'package:qipai_client/pages/lan_room_page.dart';
 import 'package:qipai_client/pages/lan_table_page.dart';
@@ -128,6 +129,34 @@ void main() {
     await tester.pump();
     await _settleWithAssets(tester);
     await _snap(tester, const ValueKey('lobby'), 'lobby.png');
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('大厅快照（已装备角色）', (WidgetTester tester) async {
+    setPhone(tester);
+    // 大厅右上角的头像显示当前装备的角色立绘（AI 生成的写实国潮半身像）。
+    // 这里塞一份已装备角色的档案，让快照能看出真实效果。
+    final original = ProfileScope.instance.profile;
+    final p = PlayerProfile(userId: 'u_host', displayName: '本地玩家', score: 940);
+    p.wallet.coins = 1260;
+    p.wallet.points = 85;
+    p.ownedItemIds.add('char_moyi_ke');
+    p.equippedCharacterId = 'char_moyi_ke';
+    ProfileScope.instance.replace(p);
+    addTearDown(() => ProfileScope.instance.replace(original));
+
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _themeWithFonts(),
+        home: const RepaintBoundary(
+          key: ValueKey('lobbyEquipped'),
+          child: LobbyPage(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await _settleWithAssets(tester);
+    await _snap(tester, const ValueKey('lobbyEquipped'), 'lobby_equipped.png');
   }, timeout: const Timeout(Duration(minutes: 3)));
 
   testWidgets('斗地主牌桌快照', (WidgetTester tester) async {
@@ -333,6 +362,27 @@ void main() {
     await tester.pump();
     await _settleWithAssets(tester);
     await _snap(tester, const ValueKey('shop'), 'shop.png');
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('商城快照（角色页）', (WidgetTester tester) async {
+    setPhone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _themeWithFonts(),
+        home: RepaintBoundary(
+          key: const ValueKey('shopChars'),
+          child: ShopPage(profile: _fakeProfile()),
+        ),
+      ),
+    );
+    await tester.pump();
+    await _settleWithAssets(tester);
+    // 切到「角色」分类 —— 4 位角色的立绘
+    await tester.tap(find.text('角色'));
+    await tester.pump();
+    await _settleWithAssets(tester);
+    await _snap(tester, const ValueKey('shopChars'), 'shop_chars.png');
   }, timeout: const Timeout(Duration(minutes: 3)));
 
   testWidgets('头衔页快照', (WidgetTester tester) async {

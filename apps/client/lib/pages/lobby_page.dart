@@ -221,34 +221,61 @@ class _Header extends StatelessWidget {
                     onTap: () => _openTitles(context),
                     child: _TitleChip(tier: p.currentTitle),
                   ),
+                  const SizedBox(width: 10),
+                  // 玩家头像 → 商城（买服装 / 换角色）
+                  GestureDetector(
+                    onTap: () => _openShop(context),
+                    child: _PlayerAvatar(profile: p),
+                  ),
                 ],
               );
             },
           ),
-          const SizedBox(width: 10),
-          // 玩家头像 → 商城（买服装 / 换角色）
-          GestureDetector(
-            onTap: () => _openShop(context),
-            child: Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: AppTheme.jade,
-                border: Border.all(
-                  color: AppTheme.goldDim.withValues(alpha: 0.9),
-                  width: 1.3,
-                ),
-              ),
-              child: const Icon(
-                Icons.person,
-                color: AppTheme.goldLight,
-                size: 19,
-              ),
-            ),
-          ),
         ],
       ),
+    );
+  }
+}
+
+/// 玩家头像：显示当前装备的角色立绘（AI 生成的写实国潮半身像）。
+///
+/// 没装备角色、或素材缺失时退回默认人形图标。
+class _PlayerAvatar extends StatelessWidget {
+  const _PlayerAvatar({required this.profile});
+
+  final PlayerProfile profile;
+
+  @override
+  Widget build(BuildContext context) {
+    final id = profile.equippedCharacterId;
+    final item = id == null ? null : ShopCatalog.byId(id);
+    final hasArt = item != null && item.hasAsset;
+    const fallback = Icon(
+      Icons.person,
+      color: AppTheme.goldLight,
+      size: 19,
+    );
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        color: AppTheme.jade,
+        border: Border.all(
+          color: AppTheme.goldDim.withValues(alpha: 0.9),
+          width: 1.3,
+        ),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: hasArt
+          ? Image.asset(
+              item.assetPath,
+              fit: BoxFit.cover,
+              // 半身像的脸在上半部分，往上对齐，圆形裁切后脸还在中间
+              alignment: Alignment.topCenter,
+              errorBuilder: (_, __, ___) => fallback,
+            )
+          : fallback,
     );
   }
 }

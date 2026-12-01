@@ -54,6 +54,10 @@ docs/ui/*.png
 # 早期一轮的中间产物（只含 4 张旧快照，已被 docs/ui/ 取代）
 docs/ui_opt/
 
+# 人物素材的出图中间产物（原图 + 抠图）。
+# 正式素材是 apps/client/assets/chars/*.png，走 assets/bin_b64/ 的 base64 通道进仓库。
+assets/chars/generated/
+
 # 系统
 .DS_Store
 Thumbs.db

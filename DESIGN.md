@@ -715,17 +715,30 @@ packages/lan_core/            纯 Dart、零依赖（只用 dart:io）
 客户端新增 `shop_page.dart`（分页商品网格）与 `title_page.dart`（分页段位阶梯），
 大厅顶栏的钱包与段位 chip 显示**真实数值**，点头像进商城、点头衔进头衔页。
 
-### 4.4 人物素材方向稿
+### 4.4 人物素材：写实真人国潮（已定稿）
 
-`assets/chars/drafts/` 下有 3 个方向的男女角色稿（AI 生成 + 透明抠图）：
+方向已定：**真实人物 AI 生成，不要二次元**。
 
-| 方向 | 风格 | 结论 |
-|---|---|---|
-| A | 国潮写实 | 质感好，但背景是宝蓝需抠图；头像小尺寸细节糊 |
-| **B** | **国潮二次元赛璐璐** | **推荐** —— 配色正好是翡翠绿 + 暗金，80px 圆头像男女都清晰，换装图层最易做 |
-| C | 扁平 Q 版 | 女可用；男构图失败（空画布），不可用 |
+`apps/client/assets/chars/` 下是 12 张正式素材（256×256 透明 PNG 半身像）：
+4 位角色（墨衣客 / 青衫书生 / 红衣侠女 / 白发剑客）+ 8 件服装，
+全部由 AI 生成，商城和大厅已经在用。
 
-**等你拍板**：确定用哪个方向后，批量生成角色 + 服装，并接进商城的 `assetPath`。
+**风格统一的关键做法**：把写实方向稿当**参考图**（`reference_images`）喂给出图模型，
+12 张素材共用同一套光线 / 配色 / 渲染质感 —— 比每张单独描述风格可靠得多。
+
+生产链路（三个脚本，可重复执行）：
+
+| 脚本 | 干什么 |
+|---|---|
+| `tools/make_char_requests.py` | 上传参考图 → 生成 12 条出图请求（拆 2 批，单次上限 10） |
+| `tools/build_char_assets.py` | 下载原图 → 抠图 → 缩放到 256 → 落到客户端 assets |
+| `tools/wire_char_assets.py` | 把 `assetPath` 写进商城清单（`ShopCatalog`） |
+
+素材是二进制，走 `assets/bin_b64/` 的 base64 文本通道进仓库
+（`tools/make_bin_b64.py` 里加了 `CHAR_ASSETS`），
+clone 之后跑 `python tools/restore_binaries.py` 就能还原。
+
+`assets/chars/drafts/` 下的 3 个方向稿只是历史对照，游戏里不用它们。
 
 ### 4.5 本轮新增的坑
 
@@ -797,5 +810,25 @@ packages/lan_core/            纯 Dart、零依赖（只用 dart:io）
 CI 工作流文件只能留在本地、由仓库所有者自己 push，
 `make_manifest.py` 里把 `.github/` 排除掉（注意只是**连接器清单**排除，
 `.gitignore` 没排除，用户自己 `git push` 时会正常带上）。
+
+#### 坑 27：带 `&` 的临时 URL 用 `--args` 传参会被 cmd.exe 切碎
+
+`mcode-tools connector call ... --args '{"image_url":"https://...?a=1&b=2"}'`
+在 Windows 上必炸：cmd.exe 把 `&` 当命令分隔符，
+报出来的是 `'x-oss-date' is not recognized as an internal or external command`，
+真正的错误（JSON 非法）反而被淹没。
+
+修法：**所有带 URL 的参数一律走 `--args-file`**。
+另外 `upload_temp_url` 的入参路径如果含中文，`shell=True` 下同样会被 cmd.exe 弄坏 ——
+先复制到纯 ASCII 的临时目录再上传。
+
+#### 坑 28：`re.sub` 的替换串里 `\2` 会被当成八进制转义
+
+用正则批量改代码时，替换串写成非 raw 字符串时 `\2` 不是"第 2 个捕获组"，
+而是**八进制转义 `\x02`** —— 捕获组的内容被替换成了一个控制字符，
+文件看起来"少了个括号"，编译报 `Too many positional arguments: 0 allowed, but 1 found`。
+
+修法：替换串用 raw 字符串（`r"\1...\2"`），或者显式写 `"\\1...\\2"`；
+改完**必须** `dart analyze` 过一遍，别靠肉眼。
 
 ---
