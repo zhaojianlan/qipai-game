@@ -1,0 +1,13 @@
+name: player_profile
+description: "玩家档案：钱包（游戏币/积分）、商城商品、头衔段位与本地持久化。纯 Dart，零 Flutter 依赖。"
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+# 运行期零依赖：只用 dart:core / dart:convert / dart:io，
+# 保证客户端（Flutter）与将来的服务端都能直接复用。
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^4.0.0
