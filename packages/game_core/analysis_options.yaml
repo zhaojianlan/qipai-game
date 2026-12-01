@@ -1,0 +1,13 @@
+# 规则引擎包的独立分析配置。
+#
+# 为什么单独写一份：仓库根目录的 analysis_options.yaml include 了
+# `package:flutter_lints/flutter.yaml`，而本包是**纯 Dart**包、不依赖 Flutter，
+# 解析不到 flutter_lints 会让分析器报 include 错误（CI 上同样会失败）。
+include: package:lints/recommended.yaml
+
+linter:
+  rules:
+    - prefer_final_locals
+    - prefer_const_constructors
+    - prefer_const_declarations
+    - unnecessary_this
