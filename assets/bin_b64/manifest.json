@@ -1,0 +1,11 @@
+{
+  "apps/client/android/gradle/wrapper/gradle-wrapper.jar": "apps__client__android__gradle__wrapper__gradle-wrapper.jar.b64",
+  "apps/client/android/app/src/main/res/mipmap-hdpi/ic_launcher.png": "apps__client__android__app__src__main__res__mipmap-hdpi__ic_launcher.png.b64",
+  "apps/client/android/app/src/main/res/mipmap-mdpi/ic_launcher.png": "apps__client__android__app__src__main__res__mipmap-mdpi__ic_launcher.png.b64",
+  "apps/client/android/app/src/main/res/mipmap-xhdpi/ic_launcher.png": "apps__client__android__app__src__main__res__mipmap-xhdpi__ic_launcher.png.b64",
+  "apps/client/android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png": "apps__client__android__app__src__main__res__mipmap-xxhdpi__ic_launcher.png.b64",
+  "apps/client/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": "apps__client__android__app__src__main__res__mipmap-xxxhdpi__ic_launcher.png.b64",
+  "apps/client/ohos/AppScope/resources/base/media/app_icon.png": "apps__client__ohos__AppScope__resources__base__media__app_icon.png.b64",
+  "apps/client/ohos/entry/src/main/resources/base/media/icon.png": "apps__client__ohos__entry__src__main__resources__base__media__icon.png.b64",
+  "apps/client/ohos/entry/src/ohosTest/resources/base/media/icon.png": "apps__client__ohos__entry__src__ohosTest__resources__base__media__icon.png.b64"
+}
