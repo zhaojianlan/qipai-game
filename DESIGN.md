@@ -382,6 +382,175 @@ enum Rank { r3(0, '3'); final int rankIndex; } // ✅
 `package:flutter/material.dart` 有 `Card`（卡片 widget）。
 **解法**：客户端统一 `typedef PlayingCard = Card;`，并用 `show` 精确导出 game_core 的类型。
 
+### 坑 8：flutter_flutter 浅克隆后卡在 git fetch
+
+克隆 `oh-3.50.0-preview` 分支（`--depth 1`）后，Flutter 启动时会尝试 `git fetch`
+更新版本信息，gitcode 网络慢会导致命令长时间挂起（表现为 `flutter --version` 卡住不动）。
+
+**解法**（三步）：
+
+```powershell
+# 1. 给 fork 打本地 tag，让版本解析不必访问远端
+cd flutter_flutter_ohos
+git tag -f 3.50.0
+
+# 2. 修正 bin/cache/flutter.version.json（浅克隆会写成 0.0.0-unknown）
+#    frameworkVersion / flutterVersion → "3.50.0"，channel → "stable"
+#    否则 pub 解析会因 flutter_test 版本检查失败
+
+# 3. 关闭 tag 拉取
+git config --local remote.origin.tagOpt --no-tags
+```
+
+### 坑 9：GitHub MCP 无法提交二进制文件
+
+`create_or_update_file` / `push_files` 都只接受文本内容，且有 payload 上限（约 512KB）。
+
+**解法**：美术资源以 **base64 文本**存进仓库（`assets/art_b64/*.b64`），
+配 `tools/restore_art.py` 还原成真实 JPG。
+同时用 `tools/compress_art.py` 把原图压到 415KB（-94%），
+既满足 payload 限制，也符合移动端资源体积要求。
+
+### 坑 10：hvigor 不接受 subst 盘符（`realpathSync.native` 严格相等）⚠️ 致命
+
+用 `subst` 把中文目录映射成 `R:` 后跑鸿蒙构建，hvigor 报：
+
+```
+hvigor ERROR: 00303149 Configuration Error
+Error Message: Path not found. At file: R:\apps\client\ohos\entry
+Please check field: modules in file: R:\apps\client\ohos\build-profile.json5
+```
+
+`entry` 目录**明明存在**，`fs.existsSync()` 也返回 true。根因在 hvigor 的判定函数
+（`tools/hvigor/hvigor/src/base/util/file-util.js`）：
+
+```js
+function exitIfNotExists(e, t, i, r) {
+  fs.existsSync(t) && fs.realpathSync.native(t) === t || e.printErrorExit("PATH_NOT_FOUND", [t], [[i, r]])
+}
+```
+
+它要求 `fs.realpathSync.native(p) === p` **字符串完全相等**。而 Windows 下
+`realpathSync.native` 会把 SUBST 盘符展开成底层真实路径：
+
+```
+realpathSync.native('R:\\apps\\client\\ohos\\entry')
+  → 'D:\\newpro\\game\\棋牌游戏\\apps\\client\\ohos\\entry'   // 不相等 → 报错
+```
+
+注意：`fs.realpathSync`（非 native，JS 实现）**不会**展开 subst，所以用它自测会误判为"路径正常"。
+
+**解法**：构建必须在**真实路径**上跑，不能是 SUBST 映射盘。
+
+### 坑 11：hvigor 强制工程路径为纯 ASCII ⚠️ 致命
+
+绕开 subst、直接用真实中文路径 `D:\newpro\game\棋牌游戏\apps\client` 再跑，得到：
+
+```
+hvigor ERROR: 00306003 Specification Limit Violation
+Error Message: Invalid project path. Current path does not match: D:\newpro\game\濡碥洶鍛婂灆\apps\client\ohos
+Please modify the project path to ensure that it only contains letters, digits,
+hyphens (-), underscores (_), periods (.), english parentheses (()), spaces, or the @ symbol
+```
+
+日志里的 `濡碥洶鍛婂灆` 就是「棋牌游戏」的 UTF-8 字节被按 GBK 解读的乱码（说明 hvigor 内部
+按 GBK 处理路径）。**hvigor 硬性要求工程路径只含 `[A-Za-z0-9-_./() @]`。**
+
+> 这和坑 1（Gradle 中文路径）是**两个独立的坑**：Gradle 那次用 `subst` 能绕过，
+> hvigor 这次**必须真 ASCII**，绕不过去。
+
+**最终解法**：Flutter(鸿蒙) SDK 与整个工程都搬到纯 ASCII 的真实路径：
+
+| 内容 | 新位置 |
+|---|---|
+| Flutter ohos SDK | `D:\newpro\game\flutter_ohos` |
+| 工程（client + game_core） | `D:\newpro\game\qipai-build` |
+
+- 用 `tools/ascii_stage.py` 复制（19872 文件 / 3.06GB，约 90 秒）
+- 构建脚本 `tools/build_ohos_ascii.bat`
+- `flutter_tools/.dart_tool/package_config.json` 里全是 Pub 缓存绝对路径 + 相对 URI，
+  **不含 SDK 自身绝对路径**，所以整份 SDK 直接复制即可，快照无需重建
+
+### 坑 12：`.bat` 脚本里不能写中文
+
+cmd.exe 按 OEM 代码页（本机 936 / GBK）读取批处理文件，UTF-8 的中文注释会被解读成乱码，
+乱码里出现的特殊字符会让 cmd 把注释行当命令执行：
+
+```
+文件名、目录名或卷标语法不正确。
+'鎵€浠?Flutter' 不是内部或外部命令，也不是可运行的程序
+```
+
+**解法**：`.bat` 全部用纯 ASCII 写，注释也用英文。
+
+### 坑 13：`DEVECO_SDK_HOME` 必须指向 SDK 根目录 ⚠️ 致命
+
+`DEVECO_SDK_HOME` 指向 `...\sdk\default\openharmony`（直觉上"更精确"）时构建失败：
+
+```
+hvigor ERROR: 00303168 Configuration Error
+Error Message: SDK component missing.
+```
+
+根因在 `Property.getHosSdkDir()` / `validatePath()`：
+
+```js
+getHosSdkDir() {
+  this.validatePath(HWSDK_DIR, DEVECO_SDK_HOME);
+  return this.getProperty(HWSDK_DIR);
+}
+_readPath() { this._setPathIfNotExist(HWSDK_DIR, process.env[DEVECO_SDK_HOME]) ... }
+_readFile() { return this._isHarmonyOS || !exists(local.properties) ? "" : read(...) }
+```
+
+两个要点：
+
+1. 对 HarmonyOS 工程，hvigor **只认环境变量 `DEVECO_SDK_HOME`，不读 `local.properties` 的
+   `hwsdk.dir`**（`_readFile()` 在 `_isHarmonyOS` 时直接返回空串）。
+2. hvigor 要同时扫到两套组件：
+   - `default/openharmony/*/oh-uni-package.json`（OpenHarmony 组件）
+   - `default/hms/*/uni-package.json`（HarmonyOS 组件）
+
+指向 `default\openharmony` 会把 HMS 组件藏起来 → HMS 扫描落空 → `SDK_COMPONENT_MISSING`。
+
+**解法**：`DEVECO_SDK_HOME=<SDK 根目录>`（含 `default\` 的那一层）。
+
+### 坑 14：引擎 HAR 与 HarmonyOS 6.x (API 24) 不兼容 ⚠️ 致命
+
+路径问题全部解决后，ArkTS 编译阶段仍报 15 个错，全部集中在
+`@ohos/flutter_ohos` 的 `OhosAutoFillHelper.ets`：
+
+```
+Namespace 'autoFillManager' has no exported member 'ViewData'.
+Namespace 'autoFillManager' has no exported member 'FillRequest'.
+Namespace 'autoFillManager' has no exported member 'AutoFillType'.
+Property 'requestAutoFill' does not exist on type 'typeof autoFillManager'.
+Expected 1-2 arguments, but got 3.
+```
+
+原因：**HarmonyOS 6.x / API 24 把 autoFill API 砍到只剩
+`requestAutoSave(context, callback)` + `AutoSaveCallback`**，
+而 OpenHarmony-SIG 的 `oh-3.50.0-preview`（当前**最新**分支，本地已与远端 HEAD
+`9b4e3db89e` 对齐）自带的引擎 HAR 是按 API 17/18 编译的，仍在引用被删掉的成员。
+ArkTS 对整个 HAR 做类型检查，不看运行时守卫 → 编译失败。
+
+**解法：补回类型声明（纯类型层 shim）**，把 API 24 里被删的声明再加回
+`default/openharmony/ets/api/@ohos.app.ability.autoFillManager.d.ts`：
+
+- `AutoFillType` / `AutoFillTriggerType`（枚举）
+- `ViewData` / `FillRequest` / `SaveRequest` / `AutoFillCallback` / `FillFailureResult`
+- `requestAutoFill(context, request, callback)`
+- `requestAutoSave(context, request, callback)`（3 参版本，API 24 改成了 2 参）
+
+**运行时安全**：引擎每个调用点都有守卫
+`if (deviceInfo.sdkApiVersion < AUTOFILL_SUPPORT_API /* == 26 */)`，
+API 24 设备上根本不会走进 autofill；且本项目**没有任何输入框**，autofill 是死代码。
+
+> ⚠️ DevEco 装在 `D:\Program Files\` 下，普通用户**没有写权限**，补丁打不进去。
+> 所以先用 `tools/copy_ohos_sdk.py` 把整份 SDK（6.32GB / 6.2 万文件）复制到
+> `D:\newpro\game\harmony_sdk`，再在副本上用 `tools/patch_ohos_sdk_autofill.py`
+> 打补丁，构建时 `DEVECO_SDK_HOME` 指这份副本。
+
 ---
 
 ## 附三：当前实现状态
