@@ -285,7 +285,7 @@ void main() {
           players: players, dealerSeat: 0, bottomCards: deck.sublist(84, 92));
       engine.declareTrump(trumpSuit: Suit.heart);
       // 构造一张不在庄家手里的牌
-      final fake = Card(Rank.jokerBig, Suit.spade);
+      const fake = Card(Rank.jokerBig, Suit.spade);
       expect(engine.play(0, [fake]), isNull);
     });
   });
