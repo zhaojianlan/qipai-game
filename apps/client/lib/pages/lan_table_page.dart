@@ -242,8 +242,8 @@ class _LanTablePageState extends State<LanTablePage> {
     if (widget.kind != GameKind.douDiZhu) {
       // 三打哈：提示最小可跟的单牌（主牌未知时按四色皆副算）
       const trump = TrumpContext();
-      final parser = SanDaHaComboParser(trump);
-      final checker = SanDaHaFollowChecker(trump);
+      final parser = const SanDaHaComboParser(trump);
+      final checker = const SanDaHaFollowChecker(trump);
       final candidates = <List<PlayingCard>>[];
       for (final c in _myHand) {
         final combo = parser.parse([c]);
@@ -404,7 +404,7 @@ class _LanTablePageState extends State<LanTablePage> {
             Text(
               _notice!,
               style: AppTheme.font(
-                TextStyle(fontSize: 11, color: AppTheme.danger),
+                const TextStyle(fontSize: 11, color: AppTheme.danger),
               ),
             ),
           const SizedBox(width: 10),
@@ -1179,4 +1179,4 @@ class _SuitButton extends StatelessWidget {
 }
 
 /// 牌背小堆用的占位牌（只需要牌背，不关心点数）。
-final PlayingCard _dummyCard = PlayingCard(PlayingRank.r3, PlayingSuit.spade);
+final PlayingCard _dummyCard = const PlayingCard(PlayingRank.r3, PlayingSuit.spade);
