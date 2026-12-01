@@ -557,6 +557,71 @@ API 24 设备上根本不会走进 autofill；且本项目**没有任何输入�
 
 ---
 
+## 附二·二：UI 打磨阶段的新坑（2026-12-01）
+
+### 坑 15：Flutter 的 `Material(textStyle:)` 会**整体替换** bodyMedium ⚠️ 真机静默错误
+
+按钮的文字样式最终落到 `Material(textStyle: resolvedTextStyle)`，而 `Material`
+是**用它替换** `theme.textTheme.bodyMedium`，不是与之合并。
+
+后果：只要按钮样式自己带了 `textStyle`（本项目为了字号/字重/字距都带了），
+**字体族就丢了** —— `TextStyle.fontFamily` 为 null 时落到引擎默认字体，
+而 Roboto **不含汉字**，中文直接渲染成豆腐块。
+
+修法（`AppTheme.font()`）：给所有自定义 TextStyle 显式挂
+`fontFamilyFallback` 跨平台兜底链：
+
+```
+HarmonyOS Sans SC → Noto Sans CJK SC → Source Han Sans SC
+→ PingFang SC → Microsoft YaHei → sans-serif
+```
+
+安卓 `sans-serif` 必定存在；鸿蒙系统字体本身含汉字，命中前面任一项即可；
+桌面/测试环境可用系统已装的中文字体。
+
+### 坑 16：`TextPainter` 里手写的 TextStyle **不走 DefaultTextStyle 继承**
+
+牌面点数是用 `TextPainter` 直接画的，`fontFamily` 为 null 时：
+- 真机 → 平台默认字体（安卓 Roboto / 鸿蒙 HarmonyOS Sans），数字字母正常；
+- **flutter_tester → 引擎内置的"每个字形一个方块"的测试字体**，数字也变方块。
+
+而且该测试字体**每个字形按 1em 算宽度**，拿它量文字宽度会虚高近一倍
+（实测 `'10'` 量出 27.4px，真实 Roboto 只有 15.3px）。
+
+修法两条：
+1. `AppTheme.fontFamilyOverride` —— 快照/几何测试里设成 `'Roboto'`，
+   1:1 复现真机；真机保持 null 走系统字体。
+2. 几何测试量宽度时**必须显式指定 `fontFamily: 'Roboto'`**，
+   否则测出来的是测试字体的宽度。
+
+### 坑 17：flutter_tester 不带 MaterialIcons 字体 → 图标全是豆腐块
+
+从 SDK 的 `bin/cache/artifacts/material_fonts/` 手动 `FontLoader` 进来。
+另外 `TextPainter` 里的中文靠 `fontFamilyFallback` 也能出字（引擎内置字体
+**缺**汉字 → 触发 fallback → 命中已注册的中文字体）。
+
+### 坑 18：`boundary.toImage()` 放在 `runAsync` 外面 → 死锁卡满 3 分钟
+
+`toImage`/`toByteData` 的完成回调要靠**真实事件循环**推进。
+widget test 的 fake async 不会泵动它 → 永远不返回 → 3 分钟 `TimeoutException`。
+
+修法：**`toImage` / `toByteData` / 写文件整段放进 `tester.runAsync()` 内部**。
+
+> 另外 widget test 里真实 I/O（素材图片解码）也不会被 fake async 泵动，
+> 必须 `await tester.runAsync(() => Future.delayed(...))` 再 `await tester.pump()`，
+> 否则背景图/logo 是空的。
+
+### 坑 19：`Path.addPath` 合成花色 → nonZero 填充把花柄挖空 ⚠️ 静默错误
+
+黑桃的花柄与主体**绕行方向相反**。用 `addPath` 合成一条 Path 再 fill 时，
+重叠处 winding = 0 → **花柄被挖空**，黑桃渲染成一颗心。看路径代码看不出来，
+只能看像素。
+
+修法：花柄**单独 `drawPath`**（两次 fill 自然求并集），并在
+`test/card_suit_test.dart` 里做**像素级断言**（底部扫描行必须有暗像素）。
+
+---
+
 ## 附三：当前实现状态
 
 | 模块 | 状态 | 验证方式 |
@@ -569,7 +634,10 @@ API 24 设备上根本不会走进 autofill；且本项目**没有任何输入�
 | 斗地主引擎 | ✅ 完成 | 叫地主/出牌/pass/结算 |
 | 三打哈引擎 | ✅ 完成 | 叫分/亮主/抠底/出牌/计分 |
 | 服务端 | ✅ 完成 | e2e 13 项检查全通过 |
-| 客户端大厅/牌桌 | ✅ 完成 | `flutter analyze` 0 error，widget 测试 6/6 |
-| Android APK | ✅ 完成 | release 43.89MB，SHA256 `C9A5B560...640EA1`（含压缩版美术，3 架构） |
-| 鸿蒙 HAP | ✅ 完成 | debug 97.56MB / release 22.21MB，`flutter build hap` exit=0 |
+| 客户端大厅/牌桌 | ✅ 完成 | `flutter analyze` 0 error，客户端测试 38/38 |
+| 牌面矢量绘制 | ✅ 完成 | 花色不依赖字体，像素级测试守住花柄 |
+| 扇形手牌布局 | ✅ 完成 | 几何单测守住"不溢出 + 点数完整露出" |
+| UI 真实渲染快照 | ✅ 完成 | `test/ui_snapshot_test.dart` 出 `docs/ui/*.png` |
+| Android APK | ✅ 完成 | release（3 架构，含压缩版美术） |
+| 鸿蒙 HAP | ✅ 完成 | debug / release，`flutter build hap` exit=0 |
 | 鸿蒙真机安装 | ⏳ 待签名 | 需要开发者账号生成 `.p7b` 设备证书（见 §8.6） |
