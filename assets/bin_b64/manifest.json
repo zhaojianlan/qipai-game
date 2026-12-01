@@ -7,5 +7,17 @@
   "apps/client/android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png": "apps__client__android__app__src__main__res__mipmap-xxxhdpi__ic_launcher.png.b64",
   "apps/client/ohos/AppScope/resources/base/media/app_icon.png": "apps__client__ohos__AppScope__resources__base__media__app_icon.png.b64",
   "apps/client/ohos/entry/src/main/resources/base/media/icon.png": "apps__client__ohos__entry__src__main__resources__base__media__icon.png.b64",
-  "apps/client/ohos/entry/src/ohosTest/resources/base/media/icon.png": "apps__client__ohos__entry__src__ohosTest__resources__base__media__icon.png.b64"
+  "apps/client/ohos/entry/src/ohosTest/resources/base/media/icon.png": "apps__client__ohos__entry__src__ohosTest__resources__base__media__icon.png.b64",
+  "apps/client/assets/chars/char_moyi_ke.png": "apps__client__assets__chars__char_moyi_ke.png.b64",
+  "apps/client/assets/chars/char_qingshan_shusheng.png": "apps__client__assets__chars__char_qingshan_shusheng.png.b64",
+  "apps/client/assets/chars/char_hongyi_xianv.png": "apps__client__assets__chars__char_hongyi_xianv.png.b64",
+  "apps/client/assets/chars/char_baima_jianke.png": "apps__client__assets__chars__char_baima_jianke.png.b64",
+  "apps/client/assets/chars/outfit_yunwen_jinpao.png": "apps__client__assets__chars__outfit_yunwen_jinpao.png.b64",
+  "apps/client/assets/chars/outfit_liuyun_jian.png": "apps__client__assets__chars__outfit_liuyun_jian.png.b64",
+  "apps/client/assets/chars/outfit_anwen_xuanjia.png": "apps__client__assets__chars__outfit_anwen_xuanjia.png.b64",
+  "apps/client/assets/chars/outfit_cuijin_xiapei.png": "apps__client__assets__chars__outfit_cuijin_xiapei.png.b64",
+  "apps/client/assets/chars/outfit_zijin_xiaoyi.png": "apps__client__assets__chars__outfit_zijin_xiaoyi.png.b64",
+  "apps/client/assets/chars/outfit_baiyun_dieyi.png": "apps__client__assets__chars__outfit_baiyun_dieyi.png.b64",
+  "apps/client/assets/chars/outfit_xingchen_daopao.png": "apps__client__assets__chars__outfit_xingchen_daopao.png.b64",
+  "apps/client/assets/chars/outfit_longwen_jinyi.png": "apps__client__assets__chars__outfit_longwen_jinyi.png.b64"
 }

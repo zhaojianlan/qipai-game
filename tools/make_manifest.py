@@ -32,7 +32,13 @@ SKIP_FILES = {
     "local.properties", "package.json", "package-lock.json",
     "oh-package-lock.json5", "_args.json", "_verify_args.json",
     "_gh_args.json", "del_test.json", "_fix_const.py",
+    "_bg_args.json",
 }
+
+# 文件名前缀黑名单
+SKIP_FILE_PREFIX = (
+    "char_batch",   # 出图请求：带 1 小时就过期的临时签名 URL
+)
 
 # 文件后缀黑名单
 SKIP_SUFFIX = (".log", ".err", ".iml", ".pyc", ".zip", ".apk", ".hap", ".aab", ".so", ".dll", ".exe")
@@ -60,6 +66,9 @@ def skip_dir(rel):
 
 def skip_file(rel, name):
     if name in SKIP_FILES:
+        return True
+    # 文件名前缀黑名单（出图请求里带临时签名 URL，一次性载荷）
+    if any(name.startswith(p) for p in SKIP_FILE_PREFIX):
         return True
     if name.lower().endswith(SKIP_SUFFIX):
         return True

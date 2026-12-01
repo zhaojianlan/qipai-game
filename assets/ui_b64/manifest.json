@@ -1,5 +1,6 @@
 {
   "docs/ui/lobby.png": "docs__ui__lobby.png.b64",
+  "docs/ui/lobby_equipped.png": "docs__ui__lobby_equipped.png.b64",
   "docs/ui/table_doudizhu.png": "docs__ui__table_doudizhu.png.b64",
   "docs/ui/table_doudizhu_selected.png": "docs__ui__table_doudizhu_selected.png.b64",
   "docs/ui/table_sandaha.png": "docs__ui__table_sandaha.png.b64",
@@ -7,5 +8,6 @@
   "docs/ui/lan_room.png": "docs__ui__lan_room.png.b64",
   "docs/ui/lan_table.png": "docs__ui__lan_table.png.b64",
   "docs/ui/shop.png": "docs__ui__shop.png.b64",
+  "docs/ui/shop_chars.png": "docs__ui__shop_chars.png.b64",
   "docs/ui/titles.png": "docs__ui__titles.png.b64"
 }

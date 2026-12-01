@@ -23,6 +23,7 @@ class ShopCatalog {
       pricePoints: 0,
       category: ShopCategory.outfit,
       rarity: ShopRarity.common,
+      assetPath: 'assets/chars/outfit_yunwen_jinpao.png',
     ),
     ShopItem(
       id: 'outfit_liuyun_jian',
@@ -32,6 +33,7 @@ class ShopCatalog {
       pricePoints: 0,
       category: ShopCategory.outfit,
       rarity: ShopRarity.common,
+      assetPath: 'assets/chars/outfit_liuyun_jian.png',
     ),
     ShopItem(
       id: 'outfit_anwen_xuanjia',
@@ -41,6 +43,7 @@ class ShopCatalog {
       pricePoints: 0,
       category: ShopCategory.outfit,
       rarity: ShopRarity.rare,
+      assetPath: 'assets/chars/outfit_anwen_xuanjia.png',
     ),
     ShopItem(
       id: 'outfit_cuijin_xiapei',
@@ -50,6 +53,7 @@ class ShopCatalog {
       pricePoints: 60,
       category: ShopCategory.outfit,
       rarity: ShopRarity.rare,
+      assetPath: 'assets/chars/outfit_cuijin_xiapei.png',
     ),
     ShopItem(
       id: 'outfit_zijin_xiaoyi',
@@ -59,6 +63,7 @@ class ShopCatalog {
       pricePoints: 100,
       category: ShopCategory.outfit,
       rarity: ShopRarity.epic,
+      assetPath: 'assets/chars/outfit_zijin_xiaoyi.png',
     ),
     ShopItem(
       id: 'outfit_baiyun_dieyi',
@@ -68,6 +73,7 @@ class ShopCatalog {
       pricePoints: 0,
       category: ShopCategory.outfit,
       rarity: ShopRarity.epic,
+      assetPath: 'assets/chars/outfit_baiyun_dieyi.png',
     ),
     ShopItem(
       id: 'outfit_xingchen_daopao',
@@ -77,6 +83,7 @@ class ShopCatalog {
       pricePoints: 0,
       category: ShopCategory.outfit,
       rarity: ShopRarity.legendary,
+      assetPath: 'assets/chars/outfit_xingchen_daopao.png',
     ),
     ShopItem(
       id: 'outfit_longwen_jinyi',
@@ -86,6 +93,7 @@ class ShopCatalog {
       pricePoints: 200,
       category: ShopCategory.outfit,
       rarity: ShopRarity.legendary,
+      assetPath: 'assets/chars/outfit_longwen_jinyi.png',
     ),
 
     // ---------------- 角色（4 位） ----------------
@@ -97,6 +105,7 @@ class ShopCatalog {
       pricePoints: 0,
       category: ShopCategory.character,
       rarity: ShopRarity.common,
+      assetPath: 'assets/chars/char_moyi_ke.png',
     ),
     ShopItem(
       id: 'char_qingshan_shusheng',
@@ -106,6 +115,7 @@ class ShopCatalog {
       pricePoints: 80,
       category: ShopCategory.character,
       rarity: ShopRarity.rare,
+      assetPath: 'assets/chars/char_qingshan_shusheng.png',
     ),
     ShopItem(
       id: 'char_hongyi_xianv',
@@ -115,6 +125,7 @@ class ShopCatalog {
       pricePoints: 150,
       category: ShopCategory.character,
       rarity: ShopRarity.epic,
+      assetPath: 'assets/chars/char_hongyi_xianv.png',
     ),
     ShopItem(
       id: 'char_baima_jianke',
@@ -124,6 +135,7 @@ class ShopCatalog {
       pricePoints: 0,
       category: ShopCategory.character,
       rarity: ShopRarity.legendary,
+      assetPath: 'assets/chars/char_baima_jianke.png',
     ),
   ];
 

@@ -28,6 +28,24 @@ BINARIES = [
     "apps/client/ohos/entry/src/ohosTest/resources/base/media/icon.png",
 ]
 
+# AI 生成的写实国潮人物立绘（256x256 透明 PNG）。
+# 走同一套 base64 文本通道，否则 clone 下来的仓库缺素材、构建不出同样的包。
+CHAR_ASSETS = [
+    "char_moyi_ke",
+    "char_qingshan_shusheng",
+    "char_hongyi_xianv",
+    "char_baima_jianke",
+    "outfit_yunwen_jinpao",
+    "outfit_liuyun_jian",
+    "outfit_anwen_xuanjia",
+    "outfit_cuijin_xiapei",
+    "outfit_zijin_xiaoyi",
+    "outfit_baiyun_dieyi",
+    "outfit_xingchen_daopao",
+    "outfit_longwen_jinyi",
+]
+BINARIES += [f"apps/client/assets/chars/{k}.png" for k in CHAR_ASSETS]
+
 
 def b64_name(dest):
     """apps/client/a/b/c.png -> apps_client_a_b_c.png.b64"""

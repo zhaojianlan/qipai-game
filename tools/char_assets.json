@@ -1,0 +1,62 @@
+{
+  "char_moyi_ke": {
+    "source_node": "469445295891449",
+    "cutout_node": "469446289625467",
+    "asset": "assets/chars/char_moyi_ke.png"
+  },
+  "char_qingshan_shusheng": {
+    "source_node": "469445850841164",
+    "cutout_node": "469446780231881",
+    "asset": "assets/chars/char_qingshan_shusheng.png"
+  },
+  "char_hongyi_xianv": {
+    "source_node": "469445446176935",
+    "cutout_node": "469446496494073",
+    "asset": "assets/chars/char_hongyi_xianv.png"
+  },
+  "char_baima_jianke": {
+    "source_node": "469445870187047",
+    "cutout_node": "469446652428778",
+    "asset": "assets/chars/char_baima_jianke.png"
+  },
+  "outfit_yunwen_jinpao": {
+    "source_node": "469445482787360",
+    "cutout_node": "469446811218258",
+    "asset": "assets/chars/outfit_yunwen_jinpao.png"
+  },
+  "outfit_liuyun_jian": {
+    "source_node": "469445587862509",
+    "cutout_node": "469446780231910",
+    "asset": "assets/chars/outfit_liuyun_jian.png"
+  },
+  "outfit_anwen_xuanjia": {
+    "source_node": "469446226395264",
+    "cutout_node": "469447128392195",
+    "asset": "assets/chars/outfit_anwen_xuanjia.png"
+  },
+  "outfit_cuijin_xiapei": {
+    "source_node": "469445950632076",
+    "cutout_node": "469447071973900",
+    "asset": "assets/chars/outfit_cuijin_xiapei.png"
+  },
+  "outfit_zijin_xiaoyi": {
+    "source_node": "469445881708904",
+    "cutout_node": "469446871720935",
+    "asset": "assets/chars/outfit_zijin_xiaoyi.png"
+  },
+  "outfit_baiyun_dieyi": {
+    "source_node": "469446202037192",
+    "cutout_node": "469447071973914",
+    "asset": "assets/chars/outfit_baiyun_dieyi.png"
+  },
+  "outfit_xingchen_daopao": {
+    "source_node": "469445686083774",
+    "cutout_node": "469447215726865",
+    "asset": "assets/chars/outfit_xingchen_daopao.png"
+  },
+  "outfit_longwen_jinyi": {
+    "source_node": "469445870187069",
+    "cutout_node": "469447071973918",
+    "asset": "assets/chars/outfit_longwen_jinyi.png"
+  }
+}

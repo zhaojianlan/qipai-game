@@ -1,0 +1,62 @@
+[
+  {
+    "key": "char_moyi_ke",
+    "category": "character",
+    "who": "male"
+  },
+  {
+    "key": "char_qingshan_shusheng",
+    "category": "character",
+    "who": "male"
+  },
+  {
+    "key": "char_hongyi_xianv",
+    "category": "character",
+    "who": "female"
+  },
+  {
+    "key": "char_baima_jianke",
+    "category": "character",
+    "who": "male"
+  },
+  {
+    "key": "outfit_yunwen_jinpao",
+    "category": "outfit",
+    "who": "female"
+  },
+  {
+    "key": "outfit_liuyun_jian",
+    "category": "outfit",
+    "who": "male"
+  },
+  {
+    "key": "outfit_anwen_xuanjia",
+    "category": "outfit",
+    "who": "male"
+  },
+  {
+    "key": "outfit_cuijin_xiapei",
+    "category": "outfit",
+    "who": "female"
+  },
+  {
+    "key": "outfit_zijin_xiaoyi",
+    "category": "outfit",
+    "who": "female"
+  },
+  {
+    "key": "outfit_baiyun_dieyi",
+    "category": "outfit",
+    "who": "male"
+  },
+  {
+    "key": "outfit_xingchen_daopao",
+    "category": "outfit",
+    "who": "male"
+  },
+  {
+    "key": "outfit_longwen_jinyi",
+    "category": "outfit",
+    "who": "female"
+  }
+]

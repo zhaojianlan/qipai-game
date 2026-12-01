@@ -27,6 +27,7 @@ SRC_DIR = os.path.join(ROOT, "docs", "ui")
 # 仓库相对路径（还原后的落点）
 SHOTS = [
     "docs/ui/lobby.png",
+    "docs/ui/lobby_equipped.png",
     "docs/ui/table_doudizhu.png",
     "docs/ui/table_doudizhu_selected.png",
     "docs/ui/table_sandaha.png",
@@ -34,6 +35,7 @@ SHOTS = [
     "docs/ui/lan_room.png",
     "docs/ui/lan_table.png",
     "docs/ui/shop.png",
+    "docs/ui/shop_chars.png",
     "docs/ui/titles.png",
 ]
 
