@@ -46,6 +46,11 @@ apps/client/ohos/**/build/
 *.aab
 *.app
 
+# UI 真实渲染快照（1080x2340 原图，每张约 2MB）
+# 二进制无法经 GitHub 文本接口提交，仓库里走 assets/ui_b64/*.b64 通道，
+# 跑 python tools/restore_binaries.py 可还原降采样版。
+docs/ui/*.png
+
 # 系统
 .DS_Store
 Thumbs.db
