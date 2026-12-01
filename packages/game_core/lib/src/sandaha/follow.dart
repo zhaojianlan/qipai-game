@@ -176,7 +176,7 @@ class SanDaHaFollowChecker {
     if (!_typeMatches(lead, play)) {
       return const FollowResult.invalid('垫牌仍需同牌型');
     }
-    return FollowResult.padding('无该花色，垫牌');
+    return const FollowResult.padding('无该花色，垫牌');
   }
 
   /// 牌型必须一致：对子跟对子，拖拉机跟拖拉机。
