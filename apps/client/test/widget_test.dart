@@ -36,8 +36,9 @@ void main() {
     await tester.pumpAndSettle();
 
     // ListView 只构建可见项，因此断言渲染出牌面组件且手牌区非空
-    final cards =
-        tester.widgetList<PlayingCardWidget>(find.byType(PlayingCardWidget));
+    final cards = tester.widgetList<PlayingCardWidget>(
+      find.byType(PlayingCardWidget),
+    );
     expect(cards, isNotEmpty);
     expect(find.byType(PlayingCardWidget), findsWidgets);
   });
@@ -48,8 +49,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final cards =
-        tester.widgetList<PlayingCardWidget>(find.byType(PlayingCardWidget));
+    final cards = tester.widgetList<PlayingCardWidget>(
+      find.byType(PlayingCardWidget),
+    );
     expect(cards, isNotEmpty);
     expect(find.text('三打哈'), findsOneWidget);
   });
@@ -67,7 +69,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    final painter = tester.widget<PlayingCardWidget>(find.byType(PlayingCardWidget));
+    final painter = tester.widget<PlayingCardWidget>(
+      find.byType(PlayingCardWidget),
+    );
     expect(painter.card.rank, Rank.rA);
     expect(painter.card.suit, Suit.heart);
     expect(painter.card.shortLabel, '♥A');
