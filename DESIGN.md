@@ -31,12 +31,24 @@ HarmonyOS NEXT 已经**不兼容 Android APK**。所以「先做安卓、鸿蒙�
 |---|---|
 | 官方 Flutter stable | **不认识 `ohos`**，不能出 HAP |
 | 社区分支 | `gitcode.com/openharmony-sig/flutter_flutter`（Gitee 已归档） |
-| 分支版本 | 存在 `oh-3.50.0-preview` / `oh-3.50.1` 级别分支，与官方 3.50 对齐 |
-| 工具链要求 | OpenHarmony SDK **API 12** + DevEco Studio 5.0 + **JDK 17** + ohpm + hvigor |
+| 分支版本 | `oh-3.50.0-preview`（与官方 3.50 对齐，Dart 3.14.0） |
+| 工具链要求 | OpenHarmony SDK **API 12+** + DevEco Studio 5.0+ + **JDK 17** + ohpm + hvigor |
+| 本机环境 | ✅ DevEco Studio 6.1.1 + HarmonyOS SDK **API 24** + ohpm 6.1.2 + hvigor + hdc 全部就绪 |
 | 插件生态 | `sqflite` / `audioplayers` / `path_provider` 等**有** ohos 实现；但需逐个核对，不能默认可用 |
 
-> **硬约束**：本机 JDK 17 ✅ 已有；DevEco Studio + OpenHarmony SDK 需另行下载安装（数 GB）。
-> 这是整个项目唯一不能完全自动化的环节，需要一次人工操作。
+**本机 `flutter doctor -v` 实测结果**：
+
+```
+[√] HarmonyOS toolchain - develop for HarmonyOS devices
+    • OpenHarmony Sdk at D:\Program Files\Huawei\DevEco Studio\sdk, available api versions has [24:default]
+    • Ohpm version 6.1.2.268
+    • Node version v18.20.1
+    • Hvigorw binary at ...\tools\hvigor\bin\hvigorw
+    • hdc - HarmonyOS device connector
+```
+
+> **硬约束（已解决）**：本机 JDK 17 ✅、DevEco Studio 6.1.1 ✅、OpenHarmony SDK API 24 ✅
+> —— 鸿蒙构建链路的环境障碍已全部清除。
 
 ### 1.2 规则引擎写两遍 = 必然出 bug
 
