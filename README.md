@@ -31,17 +31,38 @@ assets/art_b64/       AI 生成的 UI 美术（base64 存储）
 |---|---|---|
 | 规则引擎（斗地主 + 三打哈 + AI） | ✅ | 62 个单测全绿 |
 | 端到端联机（3 客户端） | ✅ | 13 项检查全通过 |
-| 客户端 UI（大厅/牌桌/牌面） | ✅ | 6 个 widget 测试全绿 |
-| Android APK | ✅ | release 43.9MB（arm64 + armeabi-v7a + x86_64），可安装运行 |
-| 鸿蒙 HAP | ✅ | debug 97.6MB / release 22.2MB，免签名（签名需华为开发者账号） |
+| 客户端 UI（大厅/牌桌/牌面） | ✅ | 38 个测试全绿（含几何 + 像素级） |
+| UI 真实渲染快照 | ✅ | 4 张 1080×2340 PNG，跑一次测试即重新生成 |
+| Android APK | ✅ | release 44.0MB（arm64 + armeabi-v7a + x86_64），可安装运行 |
+| 鸿蒙 HAP | ✅ | debug / release，免签名（签名需华为开发者账号） |
 
 ### 构建产物
 
 ```
-dist/qipai-release.apk                                 (43.9MB)
-dist/qipai-release-unsigned.hap                        (22.2MB)
-dist/qipai-debug-unsigned.hap                         (97.6MB)
+dist/qipai-release.apk                                 (44.0MB)
+dist/qipai-release-unsigned.hap                        (release HAP)
+dist/qipai-debug-unsigned.hap                         (debug HAP)
 ```
+
+### UI 真实渲染快照
+
+设计与评审看的是**引擎实际画出来的东西**，不是文字描述。快照由 Flutter 真实
+渲染管线落成 PNG（1080×2340 @3x，等效 360×780 逻辑像素）：
+
+```bash
+cd apps/client && flutter test test/ui_snapshot_test.dart
+# 产物：docs/ui/lobby.png、table_doudizhu.png、table_doudizhu_selected.png、table_sandaha.png
+```
+
+| 场景 | 文件 |
+|---|---|
+| 大厅 | `docs/ui/lobby.png` |
+| 斗地主牌桌 | `docs/ui/table_doudizhu.png` |
+| 斗地主选牌态 | `docs/ui/table_doudizhu_selected.png` |
+| 三打哈牌桌（4 人） | `docs/ui/table_sandaha.png` |
+
+> 仓库里存的是 **600px 降采样版**（`assets/ui_b64/*.b64`，PNG 无法直连 GitHub
+> 文本接口），跑 `python tools/restore_binaries.py` 可还原。
 
 ### 鸿蒙构建（一次性环境准备）
 
@@ -96,7 +117,19 @@ cd apps/server && dart run lib/server.dart
 
 # 端到端联机测试（需先启动服务端）
 cd apps/server && dart run tool/e2e_test.dart
+
+# 客户端全量测试（含 UI 快照出图）
+cd apps/client && flutter test
 ```
+
+### 测试都在守什么
+
+| 测试 | 守住的东西 |
+|---|---|
+| `test/fan_hand_test.dart` | 扇形手牌**不溢出屏幕** + 每张牌**点数完整露出**（差 0.5px 就会把数字切掉半个） |
+| `test/card_suit_test.dart` | 四种花色的**像素级**断言：黑桃/梅花的花柄不能被 nonZero 填充规则挖空 |
+| `test/widget_test.dart` | 大厅入口、牌桌渲染、牌面数据正确性 |
+| `test/ui_snapshot_test.dart` | 出真实渲染 PNG（不是断言像素，是给人看的） |
 
 ## 美术
 
@@ -104,7 +137,7 @@ UI 资源由 AI 生成。仓库里以 **base64 文本** 存储（二进制文件
 的文本接口提交），还原方式：
 
 ```bash
-python tools/restore_art.py          # assets/art_b64/*.b64 → assets/art/*.jpg
+python tools/restore_binaries.py        # 一次性还原全部二进制（图标/jar/美术/UI 快照）
 ```
 
 | 文件 | 用途 |
@@ -116,3 +149,10 @@ python tools/restore_art.py          # assets/art_b64/*.b64 → assets/art/*.jpg
 
 牌面本身用 Flutter `CustomPainter` 程序绘制 —— 54 种组合的点数花色必须绝对准确，
 AI 出图无法保证，且放大后模糊。
+
+**花色符号（♠♥♦♣）也是矢量路径**，不是 Unicode 字符：引擎默认字体（Roboto）
+根本不含这些码位，靠系统字体 fallback 随时可能掉成豆腐块。
+
+**字体兜底链**在 `AppTheme.fontFamilyFallback`：Flutter 的 `Material(textStyle:)`
+会**整体替换** bodyMedium，按钮样式一旦自带 textStyle，字体族就丢了，
+中文会掉回不含汉字的默认字体。详见 DESIGN.md「附二·二」坑 15–19。
