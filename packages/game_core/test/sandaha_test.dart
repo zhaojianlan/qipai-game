@@ -40,7 +40,7 @@ void main() {
   group('三打哈拖拉机判定（关键陷阱）', () {
     test('标准拖拉机成立：6688', () {
       const trump = TrumpContext(trumpSuit: Suit.heart);
-      final parser = SanDaHaComboParser(trump);
+      const parser = SanDaHaComboParser(trump);
       final c = parser.parse([
         ...pairOf(Rank.r6, Suit.spade),
         ...pairOf(Rank.r8, Suit.spade),
@@ -52,7 +52,7 @@ void main() {
 
     test('JJQQ 成立', () {
       const trump = TrumpContext(trumpSuit: Suit.heart);
-      final parser = SanDaHaComboParser(trump);
+      const parser = SanDaHaComboParser(trump);
       final c = parser.parse([
         ...pairOf(Rank.rJ, Suit.club),
         ...pairOf(Rank.rQ, Suit.club),
@@ -62,7 +62,7 @@ void main() {
 
     test('打有主时 6677（主6 + 主7 同花色）不算拖拉机', () {
       const trump = TrumpContext(trumpSuit: Suit.heart);
-      final parser = SanDaHaComboParser(trump);
+      const parser = SanDaHaComboParser(trump);
       // 同花色（红桃 = 亮主花色）：主6 与 主7 槽位不相邻 → 不构成拖拉机
       final c = parser.parse([
         ...pairOf(Rank.r6, Suit.heart),
@@ -73,7 +73,7 @@ void main() {
 
     test('打有主时 7788 不算拖拉机', () {
       const trump = TrumpContext(trumpSuit: Suit.heart);
-      final parser = SanDaHaComboParser(trump);
+      const parser = SanDaHaComboParser(trump);
       // 黑桃7（副7）+ 黑桃8（副8）：槽位 3 vs 21，不相邻
       final c = parser.parse([
         ...pairOf(Rank.r7, Suit.spade),
@@ -84,7 +84,7 @@ void main() {
 
     test('不亮主时 7777 不算拖拉机', () {
       const trump = TrumpContext(); // 不亮主
-      final parser = SanDaHaComboParser(trump);
+      const parser = SanDaHaComboParser(trump);
       final c = parser.parse([
         ...pairOf(Rank.r7, Suit.spade),
         ...pairOf(Rank.r7, Suit.heart),
@@ -94,7 +94,7 @@ void main() {
 
     test('副7主7 是拖拉机（槽位相邻）', () {
       const trump = TrumpContext(trumpSuit: Suit.heart);
-      final parser = SanDaHaComboParser(trump);
+      const parser = SanDaHaComboParser(trump);
       // 黑桃7（副7，槽位3）+ 红桃7（主7，槽位2）→ 相邻
       final c = parser.parse([
         ...pairOf(Rank.r7, Suit.spade),
@@ -106,7 +106,7 @@ void main() {
 
     test('不同花色不成拖拉机', () {
       const trump = TrumpContext(trumpSuit: Suit.heart);
-      final parser = SanDaHaComboParser(trump);
+      const parser = SanDaHaComboParser(trump);
       final c = parser.parse([
         ...pairOf(Rank.r6, Suit.spade),
         ...pairOf(Rank.r8, Suit.heart),
@@ -116,7 +116,7 @@ void main() {
 
     test('单个对子不是拖拉机', () {
       const trump = TrumpContext(trumpSuit: Suit.heart);
-      final parser = SanDaHaComboParser(trump);
+      const parser = SanDaHaComboParser(trump);
       final c = parser.parse(pairOf(Rank.r6, Suit.spade));
       expect(c!.isPair, isTrue);
       expect(c.isTractor, isFalse);
@@ -126,19 +126,19 @@ void main() {
   group('三打哈副牌不能连出', () {
     test('AAK 非法', () {
       const trump = TrumpContext(trumpSuit: Suit.heart);
-      final parser = SanDaHaComboParser(trump);
+      const parser = SanDaHaComboParser(trump);
       final c = parser.parse([
         ...pairOf(Rank.rA, Suit.spade),
-        Card(Rank.rK, Suit.spade),
+        const Card(Rank.rK, Suit.spade),
       ]);
       expect(c, isNull);
     });
 
     test('AKK 非法', () {
       const trump = TrumpContext(trumpSuit: Suit.heart);
-      final parser = SanDaHaComboParser(trump);
+      const parser = SanDaHaComboParser(trump);
       final c = parser.parse([
-        Card(Rank.rA, Suit.spade),
+        const Card(Rank.rA, Suit.spade),
         ...pairOf(Rank.rK, Suit.spade),
       ]);
       expect(c, isNull);
@@ -146,11 +146,11 @@ void main() {
 
     test('三张同点非法（无三张牌型）', () {
       const trump = TrumpContext(trumpSuit: Suit.heart);
-      final parser = SanDaHaComboParser(trump);
+      const parser = SanDaHaComboParser(trump);
       final c = parser.parse([
-        Card(Rank.rA, Suit.spade),
-        Card(Rank.rA, Suit.spade, copy: 1),
-        Card(Rank.rA, Suit.heart),
+        const Card(Rank.rA, Suit.spade),
+        const Card(Rank.rA, Suit.spade, copy: 1),
+        const Card(Rank.rA, Suit.heart),
       ]);
       expect(c, isNull);
     });
@@ -158,19 +158,19 @@ void main() {
 
   group('三打哈跟牌约束', () {
     const trump = TrumpContext(trumpSuit: Suit.heart);
-    final parser = SanDaHaComboParser(trump);
-    final checker = SanDaHaFollowChecker(trump);
+    const parser = SanDaHaComboParser(trump);
+    const checker = SanDaHaFollowChecker(trump);
 
     test('有该花色必须跟该花色', () {
       final lead = parser.parse([
-        Card(Rank.r9, Suit.heart),
+        const Card(Rank.r9, Suit.heart),
       ])!;
       final hand = [
-        Card(Rank.rK, Suit.heart),
-        Card(Rank.r3, Suit.spade),
+        const Card(Rank.rK, Suit.heart),
+        const Card(Rank.r3, Suit.spade),
       ];
       final play = parser.parse([
-        Card(Rank.r3, Suit.spade),
+        const Card(Rank.r3, Suit.spade),
       ])!;
       final res = checker.check(lead: lead, hand: hand, play: play);
       expect(res.ok, isFalse);
@@ -181,17 +181,17 @@ void main() {
     test('副牌领出时，其他花色的副牌必须跟同花色', () {
       // 用不亮主的上下文，让红桃9 是普通副牌
       const noTrump = TrumpContext();
-      final np = SanDaHaComboParser(noTrump);
-      final nc = SanDaHaFollowChecker(noTrump);
+      const np = SanDaHaComboParser(noTrump);
+      const nc = SanDaHaFollowChecker(noTrump);
       final lead = np.parse([
-        Card(Rank.r9, Suit.heart),
+        const Card(Rank.r9, Suit.heart),
       ])!;
       final hand = [
-        Card(Rank.rK, Suit.heart),
-        Card(Rank.r3, Suit.spade),
+        const Card(Rank.rK, Suit.heart),
+        const Card(Rank.r3, Suit.spade),
       ];
       final play = np.parse([
-        Card(Rank.r3, Suit.spade),
+        const Card(Rank.r3, Suit.spade),
       ])!;
       final res = nc.check(lead: lead, hand: hand, play: play);
       expect(res.ok, isFalse);
@@ -200,13 +200,13 @@ void main() {
 
     test('主牌可以毙副牌', () {
       final lead = parser.parse([
-        Card(Rank.r9, Suit.heart),
+        const Card(Rank.r9, Suit.heart),
       ])!;
       final hand = [
-        Card(Rank.jokerBig, Suit.spade),
+        const Card(Rank.jokerBig, Suit.spade),
       ];
       final play = parser.parse([
-        Card(Rank.jokerBig, Suit.spade),
+        const Card(Rank.jokerBig, Suit.spade),
       ])!;
       final res = checker.check(lead: lead, hand: hand, play: play);
       expect(res.ok, isTrue);
@@ -216,10 +216,10 @@ void main() {
       final lead = parser.parse(pairOf(Rank.r9, Suit.heart))!;
       final hand = [
         ...pairOf(Rank.rK, Suit.heart),
-        Card(Rank.r3, Suit.spade),
+        const Card(Rank.r3, Suit.spade),
       ];
       // 只出单张 → 非法
-      final badPlay = parser.parse([Card(Rank.r3, Suit.spade)])!;
+      final badPlay = parser.parse([const Card(Rank.r3, Suit.spade)])!;
       final bad = checker.check(lead: lead, hand: hand, play: badPlay);
       expect(bad.ok, isFalse);
 
@@ -232,16 +232,21 @@ void main() {
     test('主牌毙对子必须也是对子', () {
       final lead = parser.parse(pairOf(Rank.r9, Suit.heart))!;
       final hand = [
-        Card(Rank.jokerBig, Suit.spade),
-        Card(Rank.jokerSmall, Suit.spade),
+        const Card(Rank.jokerBig, Suit.spade),
+        const Card(Rank.jokerSmall, Suit.spade),
       ];
       // 用大小王（两张不同点数的单牌）去毙对子 → 非法
       final badPlay = parser.parse([
-        Card(Rank.jokerBig, Suit.spade),
-        Card(Rank.jokerSmall, Suit.spade),
+        const Card(Rank.jokerBig, Suit.spade),
+        const Card(Rank.jokerSmall, Suit.spade),
       ]);
       // 这两张本身不构成合法牌型（不是对子），先确认解析
       expect(badPlay, isNull);
+
+      // 再确认"必须也是对子"：单张主牌（大王）压对子 → 张数不符，非法
+      final singleTrump = parser.parse([const Card(Rank.jokerBig, Suit.spade)])!;
+      final res = checker.check(lead: lead, hand: hand, play: singleTrump);
+      expect(res.ok, isFalse);
     });
 
     test('首家出拖拉机，跟牌必须同花色且更大', () {
