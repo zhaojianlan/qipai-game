@@ -1,0 +1,21 @@
+name: lan_core
+description: "局域网联机核心：房间管理、房主内置服务、房间发现（纯 Dart，零原生依赖）。"
+publish_to: 'none'
+version: 0.1.0
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  # 规则引擎来自同仓库的 game_core（路径依赖）：客户端与服务端共用同一份规则实现，
+  # 保证「服务端裁决」和「客户端预判」不会分叉。
+  # 除了它之外刻意零 pub.dev 依赖：局域网全部用 dart:io（HttpServer / RawDatagramSocket）实现，
+  # 保证客户端与服务端在 Android / HarmonyOS 上都不引入任何原生代码。
+  game_core:
+    path: ../game_core
+
+dev_dependencies:
+  test: ^1.25.0
+  # analysis_options.yaml 里 include 了 package:lints/recommended.yaml，
+  # 所以 lints 必须是 dev_dependency（纯 Dart 包解析不到 flutter_lints）。
+  lints: ^4.0.0
