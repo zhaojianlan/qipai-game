@@ -311,7 +311,6 @@ class DouDiZhuComboParser {
   /// - 非炸弹只能压**相同牌型、相同张数**，且主点数更大
   /// - 特殊：四带二与四带两对不互相压制（张数不同）
   bool canBeat(Combo a, Combo b) {
-    if (a == null || b == null) return true;
     if (a.isRocket) return !b.isRocket;
     if (b.isRocket) return false;
     if (a.isBomb) {
