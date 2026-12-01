@@ -78,28 +78,28 @@ class AppTheme {
 
   /// 同上，但保证返回非空（传入的样式本身非空）。
   static TextStyle font(TextStyle style) => style.copyWith(
-        fontFamily: fontFamilyOverride,
-        fontFamilyFallback: fontFamilyFallback,
-      );
+    fontFamily: fontFamilyOverride,
+    fontFamilyFallback: fontFamilyFallback,
+  );
 
   /// 给整个主题的文本体系补上字体兜底链。
   static TextTheme withFallbackTheme(TextTheme theme) => theme.copyWith(
-        displayLarge: withFallback(theme.displayLarge),
-        displayMedium: withFallback(theme.displayMedium),
-        displaySmall: withFallback(theme.displaySmall),
-        headlineLarge: withFallback(theme.headlineLarge),
-        headlineMedium: withFallback(theme.headlineMedium),
-        headlineSmall: withFallback(theme.headlineSmall),
-        titleLarge: withFallback(theme.titleLarge),
-        titleMedium: withFallback(theme.titleMedium),
-        titleSmall: withFallback(theme.titleSmall),
-        bodyLarge: withFallback(theme.bodyLarge),
-        bodyMedium: withFallback(theme.bodyMedium),
-        bodySmall: withFallback(theme.bodySmall),
-        labelLarge: withFallback(theme.labelLarge),
-        labelMedium: withFallback(theme.labelMedium),
-        labelSmall: withFallback(theme.labelSmall),
-      );
+    displayLarge: withFallback(theme.displayLarge),
+    displayMedium: withFallback(theme.displayMedium),
+    displaySmall: withFallback(theme.displaySmall),
+    headlineLarge: withFallback(theme.headlineLarge),
+    headlineMedium: withFallback(theme.headlineMedium),
+    headlineSmall: withFallback(theme.headlineSmall),
+    titleLarge: withFallback(theme.titleLarge),
+    titleMedium: withFallback(theme.titleMedium),
+    titleSmall: withFallback(theme.titleSmall),
+    bodyLarge: withFallback(theme.bodyLarge),
+    bodyMedium: withFallback(theme.bodyMedium),
+    bodySmall: withFallback(theme.bodySmall),
+    labelLarge: withFallback(theme.labelLarge),
+    labelMedium: withFallback(theme.labelMedium),
+    labelSmall: withFallback(theme.labelSmall),
+  );
 
   /// 统一的暗金描边装饰框。
   static BoxDecoration goldBorder({
@@ -140,7 +140,8 @@ class AppTheme {
       border: bordered
           ? Border.all(color: goldDim.withValues(alpha: 0.9), width: 1.5)
           : null,
-      boxShadow: shadow ??
+      boxShadow:
+          shadow ??
           [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.45),
