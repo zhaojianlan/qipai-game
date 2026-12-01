@@ -21,6 +21,7 @@ SKIP_DIRS = {
     ".dart_tool", ".gradle", ".hvigor", ".idea", ".vscode", "build",
     "node_modules", "oh_modules", ".cxx", ".preview", ".test",
     ".git", "__pycache__", "dist",
+    "tmp",  # 构建/提交过程的临时日志与 pid 文件
     "android-sdk", "flutter-sdk", "flutter", "flutter_flutter_ohos",
     # 美术的二进制原图目录（仓库里走 base64 文本通道：assets/art_b64/）
     "art", "art_opt",
@@ -29,7 +30,8 @@ SKIP_DIRS = {
 # 文件名黑名单
 SKIP_FILES = {
     "local.properties", "package.json", "package-lock.json",
-    "oh-package-lock.json5", "_args.json",
+    "oh-package-lock.json5", "_args.json", "_verify_args.json",
+    "del_test.json",
 }
 
 # 文件后缀黑名单
