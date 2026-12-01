@@ -55,11 +55,12 @@ assets/chars/drafts/       AI 生成的人物方向稿（3 个方向 × 男女�
 | 规则引擎（斗地主 + 三打哈 + AI） | ✅ | 62 个单测全绿，`dart analyze --fatal-infos` 无 issue |
 | 局域网核心（房间 / 房主服务 / 牌局裁决） | ✅ | 41 个单测（含 3 条真起服务的端到端） |
 | 玩家档案（钱包 / 商城 / 头衔） | ✅ | 57 个单测全绿 |
+| 服务端协议层 | ✅ | 11 个单测（畸形 JSON 不许变成合法指令、牌编码越界要拒） |
 | 端到端联机（3 客户端，公网服务端） | ✅ | 13 项检查全通过 |
 | 客户端 UI（大厅/牌桌/局域网/商城/头衔） | ✅ | 53 个测试全绿（含几何 + 像素级） |
 | UI 真实渲染快照 | ✅ | 9 张 2340×1080 PNG，跑一次测试即重新生成 |
 | 源码托管（GitHub） | ✅ | `zhaojianlan/qipai-game`（public），逐文件 SHA 校验一致 |
-| GitHub Actions CI | ✅ | 纯 Dart 四包 + Flutter 客户端，每次 push 跑 analyze + test |
+| GitHub Actions CI | ⚠️ | 工作流已写好（`.github/workflows/ci.yml`），但**连接器推不上去**（见下） |
 | Android APK | ✅ | release |
 | 鸿蒙 HAP | ✅ | debug / release，免签名（签名需华为开发者账号） |
 | **真机两机联机** | ⏳ | 协议与逻辑已通，**还没在两台真机上跑过一整局** |
@@ -75,8 +76,8 @@ dist/qipai-debug-unsigned.hap                          (97.6MB, 上一轮 debug 
 SHA256：
 
 ```
-qipai-release.apk           C3C2642EED5BB7D7CBE1AC653898AF93AF2E04D2F37CE79AF3298C61A446ABEC
-qipai-release-unsigned.hap  9AC6A64F0A3B4CA942A42E6FC3A01142DF3EAB327DF1B51EF7E3167281FFAEBD
+qipai-release.apk           0B26F65705544E5FC2A76E9579268AFF58F207913D6C2409AF73A8B25E2C811A
+qipai-release-unsigned.hap  1C85D48FBF4B9C18EF80BD4A5386565A0BB9F27E663646DEABDA72E00FA4C004
 ```
 
 ### UI 真实渲染快照
@@ -185,6 +186,33 @@ python tools/verify_remote.py tools/manifest_full.json   # 逐文件比对远端
 
 > ⚠️ 提交前**必须**跑一遍校验：批量提交时出现过 5 个文件远端根本没建、16 个内容与本地不一致，
 > 而提交过程**没有任何报错**。
+
+#### GitHub Actions CI（需要手动加一次）
+
+工作流文件已经在仓库里：**`.github/workflows/ci.yml`** —— 三个 job：
+
+| job | 做什么 |
+|---|---|
+| `dart` | 纯 Dart 四包（game_core / lan_core / player_profile / apps/server）跑 `dart analyze --fatal-infos` + `dart test` |
+| `server-e2e` | 真起一个服务端（`ws://127.0.0.1:8080/ws`），3 个客户端连上去跑一整局（匹配→发牌→出牌→非法出牌被拒→不泄露他人手牌） |
+| `flutter` | Flutter 客户端跑 `flutter analyze --no-fatal-infos` + `flutter test` |
+
+但**连接器推不上去**：当前 GitHub App token 没有 `workflows` 权限，往
+`.github/workflows/` 写文件会被 GitHub 拒（Contents API 和 git data API 都是
+`403 Resource not accessible by integration`）。所以这份文件**不在**远端仓库里。
+
+三个办法任选一个：
+
+1. 用自己的 git 凭据 push（`.gitignore` 没排除 `.github/`，会正常带上）
+2. 在 GitHub 网页上直接新建 `.github/workflows/ci.yml`，内容照抄本地那份
+3. 给这个 GitHub App 补上 `workflows` 权限，之后连接器就能推了
+
+> 客户端用 `--no-fatal-infos`：Flutter 3.47+ 起 `package:flutter/material.dart`
+> 整体被标记 deprecated（建议改用 `package:material_ui`），这是 **SDK 级**弃用，
+> 而且鸿蒙 fork（`oh-3.50.0-preview`）还没提供 `material_ui`，迁移要另开一条线。
+> error / warning 仍然会让 CI 失败。
+
+本地按同一套命令演练过，全绿（224 个单测 + 13 项端到端检查）。
 
 ### 测试都在守什么
 
