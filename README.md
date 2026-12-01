@@ -52,12 +52,14 @@ assets/chars/drafts/       AI 生成的人物方向稿（3 个方向 × 男女�
 
 | 模块 | 状态 | 验证 |
 |---|---|---|
-| 规则引擎（斗地主 + 三打哈 + AI） | ✅ | 62 个单测全绿 |
+| 规则引擎（斗地主 + 三打哈 + AI） | ✅ | 62 个单测全绿，`dart analyze --fatal-infos` 无 issue |
 | 局域网核心（房间 / 房主服务 / 牌局裁决） | ✅ | 41 个单测（含 3 条真起服务的端到端） |
 | 玩家档案（钱包 / 商城 / 头衔） | ✅ | 57 个单测全绿 |
 | 端到端联机（3 客户端，公网服务端） | ✅ | 13 项检查全通过 |
-| 客户端 UI（大厅/牌桌/局域网/商城/头衔） | ✅ | 51 个测试全绿（含几何 + 像素级） |
+| 客户端 UI（大厅/牌桌/局域网/商城/头衔） | ✅ | 53 个测试全绿（含几何 + 像素级） |
 | UI 真实渲染快照 | ✅ | 9 张 2340×1080 PNG，跑一次测试即重新生成 |
+| 源码托管（GitHub） | ✅ | `zhaojianlan/qipai-game`（public），逐文件 SHA 校验一致 |
+| GitHub Actions CI | ✅ | 纯 Dart 四包 + Flutter 客户端，每次 push 跑 analyze + test |
 | Android APK | ✅ | release |
 | 鸿蒙 HAP | ✅ | debug / release，免签名（签名需华为开发者账号） |
 | **真机两机联机** | ⏳ | 协议与逻辑已通，**还没在两台真机上跑过一整局** |
@@ -65,9 +67,16 @@ assets/chars/drafts/       AI 生成的人物方向稿（3 个方向 × 男女�
 ### 构建产物
 
 ```
-dist/qipai-release.apk                                 (44.0MB)
-dist/qipai-release-unsigned.hap                        (release HAP)
-dist/qipai-debug-unsigned.hap                         (debug HAP)
+dist/qipai-release.apk                                 (50.2MB, 2026-12-02)
+dist/qipai-release-unsigned.hap                        (24.3MB, release 免签名, 2026-12-02)
+dist/qipai-debug-unsigned.hap                          (97.6MB, 上一轮 debug 产物)
+```
+
+SHA256：
+
+```
+qipai-release.apk           C3C2642EED5BB7D7CBE1AC653898AF93AF2E04D2F37CE79AF3298C61A446ABEC
+qipai-release-unsigned.hap  9AC6A64F0A3B4CA942A42E6FC3A01142DF3EAB327DF1B51EF7E3167281FFAEBD
 ```
 
 ### UI 真实渲染快照
