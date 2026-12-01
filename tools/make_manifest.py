@@ -1,0 +1,95 @@
+"""生成 GitHub 提交清单（manifest）。
+
+清单格式：[{"path": "仓库内路径", "local": "本地绝对路径"}, ...]
+
+扫描范围：整个工程根目录，按排除规则过滤后全部纳入。
+排除规则模拟 .gitignore 里与"构建产物 / 机器相关"相关的部分，
+保证提交进去的是**源码**而不是中间产物。
+
+用法:
+    python make_manifest.py            # -> tools/manifest.json
+    python make_manifest.py out.json
+"""
+import json
+import os
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# 目录名黑名单：构建产物 / 依赖缓存 / IDE
+SKIP_DIRS = {
+    ".dart_tool", ".gradle", ".hvigor", ".idea", ".vscode", "build",
+    "node_modules", "oh_modules", ".cxx", ".preview", ".test",
+    ".git", "__pycache__", "dist",
+    "android-sdk", "flutter-sdk", "flutter", "flutter_flutter_ohos",
+    # 美术的二进制原图目录（仓库里走 base64 文本通道：assets/art_b64/）
+    "art", "art_opt",
+}
+
+# 文件名黑名单
+SKIP_FILES = {
+    "local.properties", "package.json", "package-lock.json",
+    "oh-package-lock.json5", "_args.json",
+}
+
+# 文件后缀黑名单
+SKIP_SUFFIX = (".log", ".err", ".iml", ".pyc", ".zip", ".apk", ".hap", ".aab", ".so", ".dll", ".exe")
+
+# 这些前缀整体排除（本地 SDK / 大文件 / 临时清单）
+SKIP_PATH_PREFIX = (
+    "assets/art/",       # 美术原图（仓库里是 assets/art_b64/）
+    "assets/art_opt/",
+    "tools/android-sdk",
+    "tools/flutter-sdk",
+    "tools/dl",
+    "tools/manifest",    # 提交清单本身是临时产物
+)
+
+
+def skip_dir(rel):
+    parts = rel.split(os.sep)
+    return any(p in SKIP_DIRS for p in parts)
+
+
+def skip_file(rel, name):
+    if name in SKIP_FILES:
+        return True
+    if name.lower().endswith(SKIP_SUFFIX):
+        return True
+    norm = rel.replace(os.sep, "/")
+    return any(norm.startswith(p) for p in SKIP_PATH_PREFIX)
+
+
+def main():
+    out_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, "tools", "manifest.json")
+    items = []
+
+    for dirpath, dirnames, filenames in os.walk(ROOT):
+        rel_dir = os.path.relpath(dirpath, ROOT)
+        if rel_dir != "." and skip_dir(rel_dir):
+            dirnames[:] = []
+            continue
+        dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS]
+        for name in filenames:
+            rel = os.path.normpath(os.path.join(rel_dir, name)) if rel_dir != "." else name
+            if skip_file(rel, name):
+                continue
+            full = os.path.join(dirpath, name)
+            # 只收文本文件（二进制走 base64 通道）
+            try:
+                with open(full, "r", encoding="utf-8") as f:
+                    f.read()
+            except (UnicodeDecodeError, OSError):
+                continue
+            items.append({
+                "path": rel.replace(os.sep, "/"),
+                "local": full,
+            })
+
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(items, f, ensure_ascii=False, indent=2)
+    print(f"{len(items)} files -> {out_path}")
+
+
+if __name__ == "__main__":
+    main()
