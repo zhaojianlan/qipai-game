@@ -47,7 +47,7 @@ class _TablePageState extends State<TablePage> {
   bool _hintMode = false;
 
   /// 底分与倍数（演示）。
-  int _baseScore = 10;
+  final int _baseScore = 10;
   int _multiplier = 1;
 
   /// 本局是否已经打完（手牌出完）。
@@ -103,8 +103,8 @@ class _TablePageState extends State<TablePage> {
     if (widget.kind != GameKind.douDiZhu) {
       // 三打哈：提示最小可跟的单牌
       const trump = TrumpContext();
-      final parser = SanDaHaComboParser(trump);
-      final checker = SanDaHaFollowChecker(trump);
+      final parser = const SanDaHaComboParser(trump);
+      final checker = const SanDaHaFollowChecker(trump);
       final candidates = <List<PlayingCard>>[];
       for (final c in _hand) {
         final combo = parser.parse([c]);
@@ -938,7 +938,7 @@ class _StatusItem extends StatelessWidget {
         Text(
           value,
           style: AppTheme.font(
-            TextStyle(
+            const TextStyle(
               fontSize: 11,
               fontWeight: FontWeight.w700,
               color: AppTheme.goldLight,
