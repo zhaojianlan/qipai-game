@@ -1,10 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
-import 'core/game_types.dart';
 import 'pages/lobby_page.dart';
 import 'theme/app_theme.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // **只做横屏**：手牌要"整齐地一直排开"才看得清。
+  // 竖屏 360 逻辑宽排不下 17 张牌，横屏 780 宽可以几乎完全展开。
+  SystemChrome.setPreferredOrientations([
+    DeviceOrientation.landscapeLeft,
+    DeviceOrientation.landscapeRight,
+  ]);
+
   runApp(const QiPaiApp());
 }
 
@@ -18,18 +27,9 @@ class QiPaiApp extends StatelessWidget {
       title: '棋牌堂',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(),
-      home: const LobbyPage(
-        onStartGame: _onStartGame,
-      ),
+      // **不传 onStartGame** —— 用 LobbyPage 的默认路由：
+      // 人机对战 → 本地牌桌；联网对战 → 局域网房间大厅（建/搜/加房）。
+      home: const LobbyPage(),
     );
   }
-}
-
-/// 大厅入口回调。
-///
-/// 人机对战 → 进入本地牌桌（AI 由 game_core 驱动）
-/// 联网对战 → 连接服务端 → 加入房间 → 进入牌桌
-void _onStartGame(GameKind kind, BattleMode mode) {
-  debugPrint('开始游戏: ${kind.label} / ${mode.name}');
-  // TODO(M3/M4): 接入网络层后，这里改为路由到 TablePage 并注入控制器
 }
