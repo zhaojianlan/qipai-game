@@ -3,6 +3,8 @@ import 'dart:convert';
 
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import 'package:lan_core/lan_core.dart';
+
 import '../core/game_types.dart';
 
 /// 服务端消息。
@@ -50,6 +52,8 @@ class GameClient {
   String? _roomId;
   int? _mySeat;
 
+  /// 本机登录用的用户 id。
+  String? get userId => _userId;
   String? get roomId => _roomId;
   int? get mySeat => _mySeat;
 
@@ -110,13 +114,58 @@ class GameClient {
   void play(List<PlayingCard> cards) {
     send('play', {
       'cards': cards
-          .map((c) => {'r': c.rank.rankIndex, 's': c.suit.suitIndex, 'c': c.copy})
-          .toList()
+          .map(
+            (c) => {'r': c.rank.rankIndex, 's': c.suit.suitIndex, 'c': c.copy},
+          )
+          .toList(),
     });
   }
 
   /// 不出（pass）。
   void pass() => send('pass');
+
+  // ---- 局域网房间 ----
+
+  /// 创建房间（创建者自动成为房主）。
+  ///
+  /// [botCount] 是开局前先放几个电脑玩家占位。
+  void createRoom({
+    required GameKind kind,
+    required String roomName,
+    int botCount = 0,
+  }) {
+    send(LanProtocol.createRoom, {
+      'kind': kind.name,
+      'roomName': roomName,
+      'botCount': botCount,
+    });
+  }
+
+  /// 加入房间。
+  void joinRoom(String roomId) =>
+      send(LanProtocol.joinRoom, {'roomId': roomId});
+
+  /// 把某个座位设为电脑玩家（仅房主有效）。
+  void setSeatBot(int seatIndex, bool isBot) =>
+      send(LanProtocol.setSeatBot, {'seatIndex': seatIndex, 'isBot': isBot});
+
+  /// 开始对局（仅房主有效）。
+  void startRoom() => send(LanProtocol.startRoom);
+
+  // ---- 局域网对局 ----
+
+  /// 斗地主叫地主。[bid] 为 0..3，其中 3 表示「叫地主」。
+  void callLandlordBid(int bid) =>
+      send(LanProtocol.callLandlordBid, {'bid': bid});
+
+  /// 三打哈叫分。[bid] 为 0（不叫）或 5 的倍数（≤ 80）。
+  void callBid(int bid) => send(LanProtocol.callBid, {'bid': bid});
+
+  /// 三打哈亮主。[trumpSuit] 为花色序号 0..3；传 null 或 -1 表示不亮主。
+  void declareTrump({int? trumpSuit, bool keepBottom = false}) => send(
+    LanProtocol.declareTrump,
+    {'trumpSuit': trumpSuit ?? -1, 'keepBottom': keepBottom},
+  );
 
   /// 断开连接。
   Future<void> disconnect() async {
