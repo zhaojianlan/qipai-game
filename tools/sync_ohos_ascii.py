@@ -30,6 +30,8 @@ DIRS = [
 FILES = [
     ("apps/client/pubspec.yaml", "apps/client/pubspec.yaml"),
     ("packages/game_core/pubspec.yaml", "packages/game_core/pubspec.yaml"),
+    ("packages/game_core/analysis_options.yaml",
+     "packages/game_core/analysis_options.yaml"),
     ("packages/lan_core/pubspec.yaml", "packages/lan_core/pubspec.yaml"),
     ("packages/lan_core/analysis_options.yaml", "packages/lan_core/analysis_options.yaml"),
     ("packages/player_profile/pubspec.yaml", "packages/player_profile/pubspec.yaml"),
