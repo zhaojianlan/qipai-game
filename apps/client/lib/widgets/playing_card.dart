@@ -1,7 +1,43 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../core/game_types.dart';
 import '../theme/app_theme.dart';
+
+/// 花色矢量绘制（对外暴露，便于复用与测试）。
+class CardSuits {
+  const CardSuits._();
+
+  /// 在画布上画一个花色。
+  ///
+  /// [size] 是花色的总高（路径已归一化到 y ∈ [-0.5, 0.5]）。
+  ///
+  /// **路径以原点为中心**：调用方需要自己 `canvas.translate()` 到目标位置。
+  static void draw(Canvas canvas, Paint paint, Suit suit, double size) {
+    _CardPainter.drawSuitShape(canvas, paint, suit, size);
+  }
+}
+
+/// 牌面各元素的尺寸比例（相对牌宽）。
+///
+/// 单独抽出来，是为了让扇形布局的几何测试和绘制**用同一套数字** ——
+/// 点数画多大、离边多远，决定了相邻牌叠压时会不会把数字切掉半个。
+class CardFaceMetrics {
+  const CardFaceMetrics._();
+
+  /// 角上点数字号比例。
+  static const double cornerRankScale = 0.24;
+
+  /// 角上点数距牌左边的比例。
+  static const double cornerRankInset = 0.06;
+
+  /// 角上小花色尺寸比例。
+  static const double cornerPipScale = 0.15;
+
+  /// 中央大花色尺寸比例。
+  static const double centerPipScale = 0.46;
+}
 
 /// 扑克牌面组件。
 ///
@@ -103,6 +139,57 @@ class _CardBackImage extends StatelessWidget {
   }
 }
 
+/// 花色矢量图形。
+///
+/// 单独暴露出来是为了复用：大厅卡片的水印、牌桌装饰都可以直接用，
+/// 不用再依赖字体里的 ♠♥♦♣ 码位。
+class SuitGlyph extends StatelessWidget {
+  const SuitGlyph({
+    super.key,
+    required this.suit,
+    this.size = 40,
+    this.color = AppTheme.ink,
+    this.opacity = 1.0,
+  });
+
+  final Suit suit;
+  final double size;
+  final Color color;
+  final double opacity;
+
+  @override
+  Widget build(BuildContext context) {
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _SuitGlyphPainter(
+        suit: suit,
+        color: color.withValues(alpha: opacity),
+      ),
+    );
+  }
+}
+
+class _SuitGlyphPainter extends CustomPainter {
+  const _SuitGlyphPainter({required this.suit, required this.color});
+
+  final Suit suit;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    canvas.save();
+    canvas.translate(size.width / 2, size.height / 2);
+    // 路径已归一化到 y ∈ [-0.5, 0.5]，乘 0.92 留一点边距不出框
+    _CardPainter.drawSuitShape(canvas, paint, suit, size.width * 0.92);
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SuitGlyphPainter old) =>
+      old.suit != suit || old.color != color;
+}
+
 class _CardPainter extends CustomPainter {
   _CardPainter({
     required this.card,
@@ -173,7 +260,8 @@ class _CardPainter extends CustomPainter {
     if (card.rank.isJoker) {
       _drawJoker(canvas, size, center, color);
     } else {
-      _drawPip(canvas, size, center, color, size.width * 0.34);
+      _drawSuit(canvas, center, card.suit,
+          size.width * CardFaceMetrics.centerPipScale, color);
     }
 
     if (dimmed) {
@@ -188,56 +276,46 @@ class _CardPainter extends CustomPainter {
       {required bool alignTopLeft}) {
     final tp = TextPainter(
       text: TextSpan(
-        text: card.rank.label,
-        style: TextStyle(
-          color: color,
-          fontSize: size.width * 0.24,
-          fontWeight: FontWeight.w800,
-          height: 1.0,
+        // 大小王在角上只画一个「王」：两个字的「大王」太宽，
+        // 扇形叠压时会被右邻牌切掉。完整身份看中央。
+        text: card.rank.isJoker ? '王' : card.rank.label,
+        style: AppTheme.font(
+          TextStyle(
+            color: color,
+            fontSize: size.width * CardFaceMetrics.cornerRankScale,
+            fontWeight: FontWeight.w800,
+            height: 1.0,
+          ),
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
 
-    final symbolSize = size.width * 0.16;
-    final symbolTp = TextPainter(
-      text: TextSpan(
-        text: card.rank.isJoker ? '' : card.suit.symbol,
-        style: TextStyle(color: color, fontSize: symbolSize, height: 1.0),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
+    final dx = size.width * CardFaceMetrics.cornerRankInset;
+    final dy = size.height * 0.035;
 
-    final dx = size.width * 0.09;
-    final dy = size.height * 0.045;
-    if (alignTopLeft) {
+    void drawGroup() {
       tp.paint(canvas, Offset(dx, dy));
-      symbolTp.paint(canvas, Offset(dx, dy + tp.height * 0.92));
+      if (!card.rank.isJoker) {
+        _drawSuit(
+          canvas,
+          Offset(dx + tp.width / 2, dy + tp.height * 1.12),
+          card.suit,
+          size.width * CardFaceMetrics.cornerPipScale,
+          color,
+        );
+      }
+    }
+
+    if (alignTopLeft) {
+      drawGroup();
     } else {
       canvas.save();
       canvas.translate(size.width, size.height);
-      canvas.rotate(3.14159265);
-      tp.paint(canvas, Offset(dx, dy));
-      symbolTp.paint(canvas, Offset(dx, dy + tp.height * 0.92));
+      canvas.rotate(math.pi);
+      drawGroup();
       canvas.restore();
     }
-  }
-
-  /// 中央花色符号。
-  void _drawPip(Canvas canvas, Size size, Offset center, Color color, double s) {
-    final tp = TextPainter(
-      text: TextSpan(
-        text: card.suit.symbol,
-        style: TextStyle(
-          color: color,
-          fontSize: s,
-          fontWeight: FontWeight.w600,
-          height: 1.0,
-        ),
-      ),
-      textDirection: TextDirection.ltr,
-    )..layout();
-    tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
   }
 
   /// 大小王中央文字。
@@ -246,16 +324,124 @@ class _CardPainter extends CustomPainter {
     final tp = TextPainter(
       text: TextSpan(
         text: isBig ? '大\n王' : '小\n王',
-        style: TextStyle(
-          color: color,
-          fontSize: size.width * 0.22,
-          fontWeight: FontWeight.w800,
-          height: 1.05,
+        style: AppTheme.font(
+          TextStyle(
+            color: color,
+            fontSize: size.width * 0.24,
+            fontWeight: FontWeight.w800,
+            height: 1.05,
+          ),
         ),
       ),
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
+  }
+
+  /// 绘制花色符号。
+  ///
+  /// **用矢量路径而不是 Unicode 字符**（♠♥♦♣）：
+  /// 引擎默认字体（Roboto）根本不含这些码位，靠系统字体 fallback
+  /// 随时可能掉成豆腐块；矢量路径在任何设备、任何分辨率下都一致。
+  ///
+  /// [s] 是花色的**总高**（路径已归一化到 y ∈ [-0.5, 0.5]）。
+  static void drawSuitShape(
+      Canvas canvas, Paint paint, Suit suit, double s) {
+    switch (suit) {
+      case Suit.heart:
+        canvas.drawPath(_heartPath(s), paint);
+        break;
+      case Suit.spade:
+        // 柄单独 fill：它与主体**绕行方向相反**，若 addPath 进同一条 Path，
+        // nonZero 填充规则会把重叠处算成 winding=0 → 花柄被挖空。
+        canvas.drawPath(_spadeBody(s), paint);
+        canvas.drawPath(_spadeStem(s), paint);
+        break;
+      case Suit.club:
+        canvas.drawPath(_clubBody(s), paint);
+        canvas.drawPath(_clubStem(s), paint);
+        break;
+      case Suit.diamond:
+        canvas.drawPath(_diamondPath(s), paint);
+        break;
+    }
+  }
+
+  void _drawSuit(
+      Canvas canvas, Offset center, Suit suit, double size, Color color) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.fill;
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    drawSuitShape(canvas, paint, suit, size);
+    canvas.restore();
+  }
+
+  /// 红桃：上圆下尖。y ∈ [-0.5, 0.5]
+  static Path _heartPath(double s) {
+    return Path()
+      ..moveTo(0, 0.50 * s)
+      ..cubicTo(-0.62 * s, 0.08 * s, -0.45 * s, -0.50 * s, 0, -0.20 * s)
+      ..cubicTo(0.45 * s, -0.50 * s, 0.62 * s, 0.08 * s, 0, 0.50 * s)
+      ..close();
+  }
+
+  /// 黑桃主体：上两罢、中间收窄、下方尖角。y ∈ [-0.5, 0.34]
+  static Path _spadeBody(double s) {
+    return Path()
+      ..moveTo(0, 0.34 * s)
+      ..cubicTo(-0.13 * s, 0.20 * s, -0.54 * s, 0.08 * s, -0.54 * s, -0.16 * s)
+      ..cubicTo(-0.54 * s, -0.38 * s, -0.38 * s, -0.50 * s, -0.22 * s, -0.46 * s)
+      ..cubicTo(-0.11 * s, -0.43 * s, -0.04 * s, -0.34 * s, 0, -0.26 * s)
+      ..cubicTo(0.04 * s, -0.34 * s, 0.11 * s, -0.43 * s, 0.22 * s, -0.46 * s)
+      ..cubicTo(0.38 * s, -0.50 * s, 0.54 * s, -0.38 * s, 0.54 * s, -0.16 * s)
+      ..cubicTo(0.54 * s, 0.08 * s, 0.13 * s, 0.20 * s, 0, 0.34 * s)
+      ..close();
+  }
+
+  /// 黑桃花柄。y ∈ [0.28, 0.5]
+  static Path _spadeStem(double s) {
+    return Path()
+      ..moveTo(-0.075 * s, 0.28 * s)
+      ..lineTo(-0.075 * s, 0.42 * s)
+      ..quadraticBezierTo(-0.075 * s, 0.50 * s, 0, 0.50 * s)
+      ..quadraticBezierTo(0.075 * s, 0.50 * s, 0.075 * s, 0.42 * s)
+      ..lineTo(0.075 * s, 0.28 * s)
+      ..close();
+  }
+
+  /// 方块：四角圆润的菱形。y ∈ [-0.5, 0.5]
+  static Path _diamondPath(double s) {
+    return Path()
+      ..moveTo(0, -0.50 * s)
+      ..cubicTo(0.11 * s, -0.22 * s, 0.22 * s, -0.11 * s, 0.50 * s, 0)
+      ..cubicTo(0.22 * s, 0.11 * s, 0.11 * s, 0.22 * s, 0, 0.50 * s)
+      ..cubicTo(-0.11 * s, 0.22 * s, -0.22 * s, 0.11 * s, -0.50 * s, 0)
+      ..cubicTo(-0.22 * s, -0.11 * s, -0.11 * s, -0.22 * s, 0, -0.50 * s)
+      ..close();
+  }
+
+  /// 梅花主体：三罢圆。y ∈ [-0.5, 0.30]
+  static Path _clubBody(double s) {
+    return Path()
+      ..addOval(Rect.fromCircle(
+          center: Offset(0, -0.26 * s), radius: 0.24 * s))
+      ..addOval(Rect.fromCircle(
+          center: Offset(-0.24 * s, 0.06 * s), radius: 0.24 * s))
+      ..addOval(Rect.fromCircle(
+          center: Offset(0.24 * s, 0.06 * s), radius: 0.24 * s));
+  }
+
+  /// 梅花花柄。y ∈ [0.10, 0.5]
+  static Path _clubStem(double s) {
+    return Path()
+      ..moveTo(-0.08 * s, 0.10 * s)
+      ..lineTo(-0.08 * s, 0.42 * s)
+      ..quadraticBezierTo(-0.08 * s, 0.50 * s, 0, 0.50 * s)
+      ..quadraticBezierTo(0.08 * s, 0.50 * s, 0.08 * s, 0.42 * s)
+      ..lineTo(0.08 * s, 0.10 * s)
+      ..close();
   }
 
   @override
