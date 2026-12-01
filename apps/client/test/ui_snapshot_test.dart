@@ -243,11 +243,11 @@ void main() {
       MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: _themeWithFonts(),
-        home: RepaintBoundary(
-          key: const ValueKey('lanRoom'),
+        home: const RepaintBoundary(
+          key: ValueKey('lanRoom'),
           child: LanRoomPage(
             autoDiscover: false,
-            initialRoom: const LanRoomState(
+            initialRoom: LanRoomState(
               roomId: 'lan_demo_1',
               kind: 'douDiZhu',
               roomName: '老王的茶馆',
