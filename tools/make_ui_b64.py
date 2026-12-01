@@ -64,15 +64,36 @@ def b64_name(dest):
 
 
 def compress(src, dst):
-    im = Image.open(src).convert("RGB")
-    if im.width > RESIZE_WIDTH:
-        im = im.resize(
-            (RESIZE_WIDTH, round(RESIZE_WIDTH * im.height / im.width)),
-            Image.LANCZOS,
+    """降采样 + 量化。
+
+    注意：带 alpha 的源图（人物抠图稿）**不能** convert("RGB")，
+    否则透明通道被丢弃，抠图预览会和原图完全一样（还原到仓库后也是不透明的）。
+    带 alpha 时走 FASTOCTREE（支持 RGBA），保住透明。
+    """
+    with Image.open(src) as im:
+        has_alpha = im.mode in ("RGBA", "LA") or (
+            im.mode == "P" and "transparency" in im.info
         )
-    q = im.quantize(colors=COLORS, method=Image.MEDIANCUT,
-                    dither=Image.FLOYDSTEINBERG)
-    q.save(dst, optimize=True)
+        if has_alpha:
+            im = im.convert("RGBA")
+            if im.width > RESIZE_WIDTH:
+                im = im.resize(
+                    (RESIZE_WIDTH, round(RESIZE_WIDTH * im.height / im.width)),
+                    Image.LANCZOS,
+                )
+            q = im.quantize(colors=COLORS, method=Image.FASTOCTREE,
+                            dither=Image.FLOYDSTEINBERG)
+            q.save(dst, optimize=True)
+        else:
+            im = im.convert("RGB")
+            if im.width > RESIZE_WIDTH:
+                im = im.resize(
+                    (RESIZE_WIDTH, round(RESIZE_WIDTH * im.height / im.width)),
+                    Image.LANCZOS,
+                )
+            q = im.quantize(colors=COLORS, method=Image.MEDIANCUT,
+                            dither=Image.FLOYDSTEINBERG)
+            q.save(dst, optimize=True)
     return os.path.getsize(dst)
 
 
