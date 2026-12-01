@@ -82,7 +82,7 @@ class _GameServer {
         if (msg == null) {
           if (current != null) {
             current.send(
-                WsMessage(t: WsType.error, data: {'reason': 'bad json'}));
+                const WsMessage(t: WsType.error, data: {'reason': 'bad json'}));
           }
           return;
         }
@@ -90,7 +90,7 @@ class _GameServer {
           // 首条消息必须是登录
           if (msg.t != WsType.login) {
             channel.sink.add(
-              WsMessage(t: WsType.loginError, data: {'reason': 'login required'})
+              const WsMessage(t: WsType.loginError, data: {'reason': 'login required'})
                   .encode(),
             );
             channel.sink.close();
@@ -111,7 +111,7 @@ class _GameServer {
     final name = msg.data['name']?.toString() ?? '玩家${userId.hashCode % 1000}';
     if (userId.isEmpty) {
       channel.sink.add(
-          WsMessage(t: WsType.loginError, data: {'reason': 'userId required'})
+          const WsMessage(t: WsType.loginError, data: {'reason': 'userId required'})
               .encode());
       channel.sink.close();
       throw StateError('login failed');
@@ -141,7 +141,7 @@ class _GameServer {
         break;
       case WsType.cancelMatch:
         _matchMaker.cancel(client);
-        client.send(WsMessage(t: WsType.state, data: {'matching': false}));
+        client.send(const WsMessage(t: WsType.state, data: {'matching': false}));
         break;
       case WsType.play:
         _handlePlay(client, msg);
@@ -153,7 +153,7 @@ class _GameServer {
         _cleanup(client);
         break;
       default:
-        client.send(WsMessage(t: WsType.error, data: {'reason': 'unknown type'}));
+        client.send(const WsMessage(t: WsType.error, data: {'reason': 'unknown type'}));
     }
   }
 
@@ -240,7 +240,7 @@ class _GameServer {
 
     final rawCards = msg.data['cards'];
     if (rawCards is! List) {
-      client.send(WsMessage(t: WsType.error, data: {'reason': 'cards required'}));
+      client.send(const WsMessage(t: WsType.error, data: {'reason': 'cards required'}));
       return;
     }
     final cards = CardCodec.decodeAll(rawCards);
