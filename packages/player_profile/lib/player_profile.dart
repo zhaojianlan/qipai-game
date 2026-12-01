@@ -9,3 +9,4 @@ export 'src/title_tier.dart';
 export 'src/player_profile.dart';
 export 'src/profile_store.dart';
 export 'src/shop_catalog.dart';
+export 'src/economy.dart';

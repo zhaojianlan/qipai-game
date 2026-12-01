@@ -1,9 +1,11 @@
 import 'dart:convert';
 
-/// 局域网联机的协议常量（**与 `apps/server/lib/protocol.dart` 保持一致**）。
+/// 局域网联机的协议常量。
 ///
-/// 客户端和服务端没有共享包依赖，所以这里独立定义一份。
-/// 改动时**两边必须一起改**。
+/// **注意**：`apps/server/lib/protocol.dart` 是**另一套**协议
+/// （匹配制 `match`/`deal`/`state` 那套），不是本文件这套房间制协议。
+/// 两边各自独立演进 —— 客户端的「联网对战」实际连的是**房主进程内的 LanHost**
+/// （走本文件这套），`apps/server` 目前只用于匹配制的手测。
 class LanProtocol {
   const LanProtocol._();
 
@@ -45,6 +47,13 @@ class LanProtocol {
   /// 三打哈亮主：`data.trumpSuit` 为花色序号（0..3），-1 表示不亮主；
   /// `data.keepBottom` 表示是否保留底牌。
   static const String declareTrump = 'declareTrump';
+
+  /// 上报自己的游戏币余额：`data.coins` 为当前余额。
+  ///
+  /// 房主端需要知道每个人的余额，才能在一局结束时算出
+  /// 「失败方实际付出了多少局注」并把这笔钱转给赢家。
+  /// 客户端在**加入房间后**和**每局结算后**各上报一次。
+  static const String walletReport = 'walletReport';
 
   // ---- WebSocket 消息类型（服务端 → 客户端） ----
   static const String roomState = 'roomState';

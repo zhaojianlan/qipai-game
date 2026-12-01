@@ -224,6 +224,10 @@ class LanHost {
         _handleDeclareTrump(client, msg.data);
         break;
 
+      case LanProtocol.walletReport:
+        _handleWalletReport(client, msg.data);
+        break;
+
       case LanProtocol.leaveRoom:
         final room = client.room;
         client.room = null;
@@ -354,6 +358,17 @@ class LanHost {
     if (room.phase != 'playing') return null;
     final seat = game.seatOfUser(client.userId);
     return seat < 0 ? null : seat;
+  }
+
+  /// 客户端上报自己的游戏币余额。
+  ///
+  /// 房主端靠它算跨端局注转移（谁输了要付多少、赢家收多少）。
+  void _handleWalletReport(_HostClient client, Map<String, dynamic> data) {
+    final game = _game;
+    if (game == null) return;
+    final coins = (data['coins'] as num?)?.toInt();
+    if (coins == null) return;
+    game.reportWallet(client.userId, coins);
   }
 
   void _handlePlay(_HostClient client, Map<String, dynamic> data) {

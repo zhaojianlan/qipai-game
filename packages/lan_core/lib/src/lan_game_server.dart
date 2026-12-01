@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:game_core/game_core.dart';
+import 'package:player_profile/player_profile.dart';
 
 import 'lan_room.dart';
 
@@ -119,6 +120,26 @@ class LanGameServer {
   /// 当前这一轮最后出牌的人（= 本轮赢家）。
   int? _sdhTrickWinnerSeat;
 
+  // ---- 经济（局注跨端转移） ----
+
+  /// 客户端上报的游戏币余额（userId → 币）。
+  ///
+  /// 房主端没有钱包系统，靠客户端主动上报来算「失败方实际付出了多少局注」。
+  final Map<String, int> _balances = <String, int>{};
+
+  /// 房主侧的**系统池**：替**电脑玩家**垫付局注的钱。
+  ///
+  /// 电脑没有钱包，所以：
+  /// - 电脑输了 → 系统池替它出一份局注，给真人赢家；
+  /// - 电脑赢了 → 真人败者付的局注进系统池。
+  ///
+  /// 这与单机人机局的「玩家自己的系统池」是同一套机制的房主侧版本，
+  /// 保证联网打电脑时真人赢家的收益与人机局接近。
+  int _systemPool = MatchEconomy.starterPool;
+
+  /// 本局结算出的经济明细（playerId → 明细），算一次缓存。
+  Map<String, dynamic>? _economy;
+
   /// 斗地主 AI（电脑出牌）。
   final DouDiZhuAi _ddzAi = DouDiZhuAi(difficulty: AiDifficulty.normal);
 
@@ -169,6 +190,15 @@ class LanGameServer {
 
   /// 结算结果（牌局结束后才有值）。
   Map<String, dynamic>? get settlement => _settlementJson();
+
+  /// 当前这一轮的**领出牌型**（上一手还没人跟牌时为 null）。
+  ///
+  /// 客户端要跟牌时需要知道自己得压什么；测试里也靠它驱动 AI 出牌。
+  /// 斗地主与三打哈的牌型类型不同，所以分成两个 getter。
+  Combo? get lastCombo => _ddzEngine?.lastCombo;
+
+  /// 三打哈的领出牌型（见 [lastCombo]）。
+  SanDaHaCombo? get lastSanDaHaCombo => _sdhEngine?.lastCombo;
 
   /// 某个用户在房间里的座位号；不在房间返回 -1。
   int seatOfUser(String userId) {
@@ -526,6 +556,7 @@ class LanGameServer {
     if (e == null) return;
     _ddzSettlement = e.settle();
     _phase = phaseFinished;
+    _economy = _computeEconomy();
   }
 
   /// 三打哈牌局结束：调用引擎结算。
@@ -536,6 +567,108 @@ class LanGameServer {
     _awardTrickScore();
     _sdhSettlement = e.settle();
     _phase = phaseFinished;
+    _economy = _computeEconomy();
+  }
+
+  // ---------------- 经济：跨端局注转移 ----------------
+
+  /// 客户端上报自己的游戏币余额。
+  ///
+  /// 房主端靠这个数算出「失败方实际付出了多少局注」——
+  /// 客户端不知道别人余额，所以**必须由房主算完再下发**。
+  void reportWallet(String userId, int coins) {
+    if (userId.isEmpty) return;
+    _balances[userId] = coins < 0 ? 0 : coins;
+  }
+
+  /// 某个玩家当前被房主记账的余额（没上报过按 0 算）。
+  int balanceOf(String userId) => _balances[userId] ?? 0;
+
+  /// 本局的胜负表（playerId → 是否获胜）。
+  Map<String, bool>? _resultsMap() {
+    final ddz = _ddzSettlement;
+    if (ddz != null) return ddz.results;
+    final sdh = _sdhSettlement;
+    if (sdh != null) return sdh.results;
+    return null;
+  }
+
+  /// 结算时的局注转移（**只算一次**，结果缓存）。
+  ///
+  /// 规则（和 `packages/player_profile` 的经济规则一致）：
+  /// - 每个**真人**败者付出 `min(自己的余额, 标准局注)`；
+  /// - 每个**电脑**败者由房主的系统池代付一份局注（池子不够就少付）；
+  /// - 彩池分给**真人赢家**（多个赢家平分，余数给靠前的）；
+  /// - 没有真人赢家（电脑赢了）→ 彩池整个进系统池。
+  Map<String, dynamic> _computeEconomy() {
+    final results = _resultsMap();
+    if (results == null || results.isEmpty) return <String, dynamic>{};
+
+    final stake = MatchEconomy.stakeFor(room.seats.length);
+
+    final humanLosers = <String>[];
+    final botLosers = <String>[];
+    final humanWinners = <String>[];
+    for (final entry in results.entries) {
+      final isBot = entry.key.startsWith('bot_');
+      if (entry.value) {
+        if (!isBot) humanWinners.add(entry.key);
+      } else {
+        if (isBot) {
+          botLosers.add(entry.key);
+        } else {
+          humanLosers.add(entry.key);
+        }
+      }
+    }
+
+    // 1) 真人败者付钱
+    var pot = 0;
+    final paidBy = <String, int>{};
+    for (final pid in humanLosers) {
+      final balance = _balances[pid] ?? 0;
+      final paid = balance < stake ? balance : stake;
+      paidBy[pid] = paid;
+      pot += paid;
+      if (paid > 0) _balances[pid] = balance - paid;
+    }
+
+    // 2) 电脑败者：系统池代付
+    for (final _ in botLosers) {
+      if (_systemPool >= stake) {
+        _systemPool -= stake;
+        pot += stake;
+      }
+    }
+
+    // 3) 分彩池
+    final collectedBy = <String, int>{};
+    if (humanWinners.isEmpty) {
+      // 电脑赢了：真人输掉的币进系统池
+      _systemPool += pot;
+    } else {
+      final share = pot ~/ humanWinners.length;
+      var remainder = pot - share * humanWinners.length;
+      for (final pid in humanWinners) {
+        var got = share;
+        if (remainder > 0) {
+          got += 1;
+          remainder -= 1;
+        }
+        collectedBy[pid] = got;
+        _balances[pid] = (_balances[pid] ?? 0) + got;
+      }
+    }
+
+    final economy = <String, dynamic>{};
+    for (final pid in results.keys) {
+      economy[pid] = <String, dynamic>{
+        'stakePaid': paidBy[pid] ?? 0,
+        'stakeCollected': collectedBy[pid] ?? 0,
+        'stake': stake,
+      };
+    }
+    return economy;
   }
 
   /// 把本轮累积的分牌判给本轮赢家。
@@ -930,6 +1063,7 @@ class LanGameServer {
         'landlordScore': ddz.landlordScore,
         'results': Map<String, dynamic>.from(ddz.results),
         'scores': scores,
+        'economy': _economy ?? const <String, dynamic>{},
       };
     }
 
@@ -951,6 +1085,7 @@ class LanGameServer {
         'multiplier': sdh.multiplier,
         'results': Map<String, dynamic>.from(sdh.results),
         'scores': scores,
+        'economy': _economy ?? const <String, dynamic>{},
       };
     }
 

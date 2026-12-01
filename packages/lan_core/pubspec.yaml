@@ -13,6 +13,11 @@ dependencies:
   # 保证客户端与服务端在 Android / HarmonyOS 上都不引入任何原生代码。
   game_core:
     path: ../game_core
+  # 经济规则（局注 / 系统奖励 / 连胜）与玩家档案放在 player_profile（同样是纯 Dart）。
+  # 房主端要用它算「跨端局注转移」，客户端要用它算「自己的结算」，
+  # 两边引用同一份实现，数值不会漂移。
+  player_profile:
+    path: ../player_profile
 
 dev_dependencies:
   test: ^1.25.0

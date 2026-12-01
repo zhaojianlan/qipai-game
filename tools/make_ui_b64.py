@@ -25,19 +25,15 @@ CHAR_OUT_DIR = os.path.join(ROOT, "assets", "chars", "preview_b64")
 SRC_DIR = os.path.join(ROOT, "docs", "ui")
 
 # 仓库相对路径（还原后的落点）
-SHOTS = [
-    "docs/ui/lobby.png",
-    "docs/ui/lobby_equipped.png",
-    "docs/ui/table_doudizhu.png",
-    "docs/ui/table_doudizhu_selected.png",
-    "docs/ui/table_sandaha.png",
-    "docs/ui/lan_search.png",
-    "docs/ui/lan_room.png",
-    "docs/ui/lan_table.png",
-    "docs/ui/shop.png",
-    "docs/ui/shop_chars.png",
-    "docs/ui/titles.png",
-]
+#
+# **自动发现** docs/ui/ 下所有 PNG —— 之前是写死的列表，
+# 新增快照场景（比如经济系统的签到面板、结算明细）就容易漏掉，
+# 漏掉的后果是「仓库里没有这张预览」，而本地看不出差别。
+SHOTS = sorted(
+    f"docs/ui/{name}"
+    for name in os.listdir(os.path.join(ROOT, "docs", "ui"))
+    if name.lower().endswith(".png")
+)
 
 # 人物方向稿（AI 生成）：单独一路 base64，还原到 assets/chars/drafts/
 CHAR_SHOTS = [
@@ -125,6 +121,19 @@ def main():
         json.dump(manifest, f, ensure_ascii=False, indent=2)
     print(f"\n{len(manifest)} shots, {total/1024:.1f} KB -> {OUT_DIR}")
     print(f"manifest -> {mpath}")
+
+    # 报告陈旧文件（快照被删了之后，对应的 .b64 还留在仓库里）。
+    # 这里只**报告**不删除 —— 删除由人确认后再做，免得脚本默默毁东西。
+    keep = set(manifest.values())
+    stale = sorted(
+        name
+        for name in os.listdir(OUT_DIR)
+        if name.endswith(".b64") and name not in keep
+    )
+    if stale:
+        print(f"\n[STALE] {len(stale)} 个 .b64 不在本次 manifest 里，确认后可删：")
+        for name in stale:
+            print(f"    {name}")
 
     # ---- 人物方向稿 ----
     os.makedirs(CHAR_OUT_DIR, exist_ok=True)
