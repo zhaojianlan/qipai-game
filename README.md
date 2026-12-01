@@ -223,6 +223,8 @@ python tools/verify_remote.py tools/manifest_full.json   # 逐文件比对远端
 | `packages/lan_core/test/lan_game_server_test.dart` | 发牌 / 叫牌 / 非法出牌被拒 / **手牌不泄露** / 全电脑对局能跑完 |
 | `packages/lan_core/test/lan_host_e2e_test.dart` | **真起房主服务 + 真连 WebSocket**：建房→加入→设电脑→开局→叫地主→非法出牌被拒 |
 | `packages/player_profile/test/` | 钱包永不为负、余额不足不扣款、重复购买不重复扣、头衔阈值边界、JSON 与文件往返 |
+| `apps/server/test/protocol_test.dart` | 服务端协议层：畸形 JSON 不许变成合法指令、牌编码越界要拒、协议常量与 lan_core 一致 |
+| `apps/client/test/lan_client_e2e_test.dart` | 客户端 `GameClient` ↔ **真起的局域网服务端**：建房→加入→叫地主→出牌→非法出牌被拒 |
 | `apps/client/test/hand_row_test.dart` | 水平直排手牌**不溢出屏幕** + 每张牌**点数完整露出**（差 0.5px 就会把数字切掉半个） |
 | `apps/client/test/card_suit_test.dart` | 四种花色的**像素级**断言：黑桃/梅花的花柄不能被 nonZero 填充规则挖空 |
 | `apps/client/test/shop_page_test.dart` | 商城：分类切换、分页、购买后余额变化 |
