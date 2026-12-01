@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:game_core/game_core.dart';
+import 'package:lan_core/lan_core.dart';
 
 /// 服务端与客户端之间的 WebSocket 消息协议。
 ///
@@ -8,6 +9,9 @@ import 'package:game_core/game_core.dart';
 /// 客户端只发送「意图」（我要出这几张牌 / 我 pass / 我叫分），
 /// 服务端用 `game_core` 判定合法性后才推进状态。
 /// 客户端**不接收**其他人的真实手牌。
+///
+/// **局域网协议常量统一放在 `package:lan_core`** —— 客户端（房主内置服务）
+/// 与服务端引用同一份定义，杜绝两端协议漂移。
 
 /// 消息类型。
 class WsMessage {
@@ -57,6 +61,17 @@ class WsType {
   static const String chat = 'chat';
   static const String leaveRoom = 'leaveRoom';
 
+  // 局域网房间：客户端 → 服务端
+  // **常量统一来自 package:lan_core**，这里只做别名，避免两份定义漂移。
+  /// 创建房间（创建者自动成为房主）
+  static const String createRoom = LanProtocol.createRoom;
+  /// 加入房间
+  static const String joinRoom = LanProtocol.joinRoom;
+  /// 把某个座位设为电脑玩家（仅房主）
+  static const String setSeatBot = LanProtocol.setSeatBot;
+  /// 开始对局（仅房主）
+  static const String startRoom = LanProtocol.startRoom;
+
   // 服务端 → 客户端
   static const String loginOk = 'loginOk';
   static const String loginError = 'loginError';
@@ -69,6 +84,14 @@ class WsType {
   static const String gameOver = 'gameOver';
   static const String chatMsg = 'chatMsg';
   static const String reconnect = 'reconnect';
+
+  // 局域网房间：服务端 → 客户端
+  /// 房间当前状态（座位、房主、能否开始）
+  static const String roomState = LanProtocol.roomState;
+  /// 房间操作失败
+  static const String roomError = LanProtocol.roomError;
+  /// 房间开局，下发各自手牌
+  static const String gameStart = LanProtocol.gameStart;
 }
 
 /// 牌在协议中的传输表示。
