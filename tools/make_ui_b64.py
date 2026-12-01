@@ -21,6 +21,7 @@ from PIL import Image
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "assets", "ui_b64")
+CHAR_OUT_DIR = os.path.join(ROOT, "assets", "chars", "preview_b64")
 SRC_DIR = os.path.join(ROOT, "docs", "ui")
 
 # 仓库相对路径（还原后的落点）
@@ -29,6 +30,27 @@ SHOTS = [
     "docs/ui/table_doudizhu.png",
     "docs/ui/table_doudizhu_selected.png",
     "docs/ui/table_sandaha.png",
+    "docs/ui/lan_search.png",
+    "docs/ui/lan_room.png",
+    "docs/ui/lan_table.png",
+    "docs/ui/shop.png",
+    "docs/ui/titles.png",
+]
+
+# 人物方向稿（AI 生成）：单独一路 base64，还原到 assets/chars/drafts/
+CHAR_SHOTS = [
+    "assets/chars/drafts/char_A_female_01.png",
+    "assets/chars/drafts/char_A_female_01_cutout.png",
+    "assets/chars/drafts/char_A_male_01.png",
+    "assets/chars/drafts/char_A_male_01_cutout.png",
+    "assets/chars/drafts/char_B_female_01.png",
+    "assets/chars/drafts/char_B_female_01_cutout.png",
+    "assets/chars/drafts/char_B_male_01.png",
+    "assets/chars/drafts/char_B_male_01_cutout.png",
+    "assets/chars/drafts/char_C_female_01.png",
+    "assets/chars/drafts/char_C_female_01_cutout.png",
+    "assets/chars/drafts/char_C_male_01.png",
+    "assets/chars/drafts/char_C_male_01_cutout.png",
 ]
 
 # 提交前的降采样参数
@@ -80,6 +102,33 @@ def main():
         json.dump(manifest, f, ensure_ascii=False, indent=2)
     print(f"\n{len(manifest)} shots, {total/1024:.1f} KB -> {OUT_DIR}")
     print(f"manifest -> {mpath}")
+
+    # ---- 人物方向稿 ----
+    os.makedirs(CHAR_OUT_DIR, exist_ok=True)
+    cm = {}
+    ctotal = 0
+    for dest in CHAR_SHOTS:
+        src = os.path.join(ROOT, dest.replace("/", os.sep))
+        if not os.path.isfile(src):
+            print(f"[MISSING] {src}")
+            continue
+        tmp = os.path.join(CHAR_OUT_DIR, "_tmp.png")
+        size = compress(src, tmp)
+        raw = open(tmp, "rb").read()
+        os.remove(tmp)
+
+        name = b64_name(dest)
+        with open(os.path.join(CHAR_OUT_DIR, name), "w", encoding="utf-8") as f:
+            f.write(base64.b64encode(raw).decode("ascii"))
+        cm[dest] = name
+        ctotal += len(raw)
+        print(f"  {size/1024:8.1f} KB  {dest}  ->  {name}")
+
+    cpath = os.path.join(CHAR_OUT_DIR, "manifest.json")
+    with open(cpath, "w", encoding="utf-8") as f:
+        json.dump(cm, f, ensure_ascii=False, indent=2)
+    print(f"\n{len(cm)} char shots, {ctotal/1024:.1f} KB -> {CHAR_OUT_DIR}")
+    print(f"manifest -> {cpath}")
 
 
 if __name__ == "__main__":
