@@ -3,12 +3,18 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:lan_core/lan_core.dart';
+import 'package:player_profile/player_profile.dart';
 import 'package:qipai_client/core/game_types.dart';
+import 'package:qipai_client/net/game_client.dart';
+import 'package:qipai_client/pages/lan_room_page.dart';
+import 'package:qipai_client/pages/lan_table_page.dart';
 import 'package:qipai_client/pages/lobby_page.dart';
+import 'package:qipai_client/pages/shop_page.dart';
 import 'package:qipai_client/pages/table_page.dart';
+import 'package:qipai_client/pages/title_page.dart';
 import 'package:qipai_client/theme/app_theme.dart';
 import 'package:qipai_client/widgets/playing_card.dart';
 
@@ -20,24 +26,21 @@ import 'support/test_fonts.dart';
 /// 看的是引擎实际画出来的东西，而不是文字描述。
 ///
 /// 产物：<repo>/docs/ui/*.png
-/// 设备：1080x2340 @3x（等效 360x780 逻辑像素，典型手机）
+/// 设备：**横屏** 2340x1080 @3x（等效 780x360 逻辑像素，典型手机横屏）
 ///
-/// 两个必须踩过的坑（否则出图是错的）：
-///  1. widget test 里**真实 I/O 不会被 fake async 泵动**，素材图片永远加载不出来。
-///     必须把等待包在 `tester.runAsync()` 里，否则背景图/logo 是空的。
-///  2. flutter_tester 不带 MaterialIcons 字体，图标会渲染成豆腐块，
-///     必须从 SDK 的 material_fonts 里手动 FontLoader 进来。
-///
-/// 运行：
-///   cd apps/client && flutter test test/ui_snapshot_test.dart
-///
-/// 三个必须踩过的坑（否则出图是错的）：
+/// 四个必须踩过的坑（否则出图是错的）：
 ///  1. widget test 里**真实 I/O 不会被 fake async 泵动**，素材图片永远加载不出来。
 ///     必须把等待包在 `tester.runAsync()` 里，否则背景图/logo 是空的。
 ///  2. flutter_tester 不带 MaterialIcons 字体，图标会渲染成豆腐块，
 ///     必须从 SDK 的 material_fonts 里手动 FontLoader 进来（见 support/test_fonts.dart）。
 ///  3. `boundary.toImage()` 的完成回调要靠**真实事件循环**推进，
 ///     放在 runAsync 外面会死锁 → 测试卡满 3 分钟超时。
+///  4. `TextPainter` 里手写的 TextStyle 不走 DefaultTextStyle 继承，
+///     fontFamily 为 null 会落到引擎测试字体（字形全是方块、宽度按 1em 算），
+///     所以要设 `AppTheme.fontFamilyOverride`。
+///
+/// 运行：
+///   cd apps/client && flutter test test/ui_snapshot_test.dart
 ThemeData _themeWithFonts() {
   return AppTheme.build();
 }
@@ -71,8 +74,7 @@ Future<void> _snap(
   String fileName, {
   double pixelRatio = 3.0,
 }) async {
-  final boundary =
-      tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
+  final boundary = tester.renderObject<RenderRepaintBoundary>(find.byKey(key));
   final root = _repoRoot();
   final outDir = Directory('${root ?? '.'}/docs/ui');
   outDir.createSync(recursive: true);
@@ -90,8 +92,10 @@ Future<void> _snap(
     out.writeAsBytesSync(data.buffer.asUint8List());
   });
   // ignore: avoid_print
-  print('[snapshot] wrote ${out.path} '
-      '(${(out.lengthSync() / 1024).toStringAsFixed(0)} KB)');
+  print(
+    '[snapshot] wrote ${out.path} '
+    '(${(out.lengthSync() / 1024).toStringAsFixed(0)} KB)',
+  );
 }
 
 void main() {
@@ -104,9 +108,11 @@ void main() {
   });
 
   void setPhone(WidgetTester tester) {
-    tester.view.physicalSize = const Size(1080, 2340);
+    // **只做横屏**：App 锁 landscapeLeft/landscapeRight
+    // 2340x1080 @3x = 780x360 逻辑像素
+    tester.view.physicalSize = const Size(2340, 1080);
     tester.view.devicePixelRatio = 3.0;
-    tester.view.padding = const FakeViewPadding(top: 132, bottom: 78);
+    tester.view.padding = const FakeViewPadding(top: 0, right: 66, bottom: 18);
     addTearDown(tester.view.reset);
   }
 
@@ -116,10 +122,7 @@ void main() {
       MaterialApp(
         debugShowCheckedModeBanner: false,
         theme: _themeWithFonts(),
-        home: const RepaintBoundary(
-          key: ValueKey('lobby'),
-          child: LobbyPage(),
-        ),
+        home: const RepaintBoundary(key: ValueKey('lobby'), child: LobbyPage()),
       ),
     );
     await tester.pump();
@@ -169,7 +172,11 @@ void main() {
       await tester.pump(const Duration(milliseconds: 220));
     }
     await _settleWithAssets(tester);
-    await _snap(tester, const ValueKey('table3'), 'table_doudizhu_selected.png');
+    await _snap(
+      tester,
+      const ValueKey('table3'),
+      'table_doudizhu_selected.png',
+    );
   }, timeout: const Timeout(Duration(minutes: 3)));
 
   testWidgets('三打哈牌桌快照', (WidgetTester tester) async {
@@ -188,4 +195,265 @@ void main() {
     await _settleWithAssets(tester);
     await _snap(tester, const ValueKey('table2'), 'table_sandaha.png');
   }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('局域网搜索页快照', (WidgetTester tester) async {
+    setPhone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _themeWithFonts(),
+        home: const RepaintBoundary(
+          key: ValueKey('lanSearch'),
+          child: LanRoomPage(
+            autoDiscover: false,
+            initialRooms: [
+              LanRoomInfo(
+                roomId: 'lan_demo_1',
+                roomName: '老王的茶馆',
+                kind: 'douDiZhu',
+                hostName: '阿强',
+                port: 45456,
+                players: 2,
+                maxPlayers: 3,
+                hostIp: '192.168.1.5',
+              ),
+              LanRoomInfo(
+                roomId: 'lan_demo_2',
+                roomName: '雀友三缺一',
+                kind: 'sanDaHa',
+                hostName: '老李',
+                port: 45456,
+                players: 3,
+                maxPlayers: 4,
+                hostIp: '192.168.1.9',
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await _settleWithAssets(tester);
+    await _snap(tester, const ValueKey('lanSearch'), 'lan_search.png');
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('局域网房间座位板快照', (WidgetTester tester) async {
+    setPhone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _themeWithFonts(),
+        home: RepaintBoundary(
+          key: const ValueKey('lanRoom'),
+          child: LanRoomPage(
+            autoDiscover: false,
+            initialRoom: const LanRoomState(
+              roomId: 'lan_demo_1',
+              kind: 'douDiZhu',
+              roomName: '老王的茶馆',
+              hostId: 'u_host',
+              mySeat: 0,
+              canStart: true,
+              phase: 'waiting',
+              seats: [
+                LanSeatInfo(
+                  seatIndex: 0,
+                  userId: 'u_host',
+                  name: '本地玩家',
+                  isBot: false,
+                  isHost: true,
+                  ready: true,
+                  online: true,
+                ),
+                LanSeatInfo(
+                  seatIndex: 1,
+                  userId: '',
+                  name: '电脑玩家',
+                  isBot: true,
+                  isHost: false,
+                  ready: true,
+                  online: true,
+                ),
+                LanSeatInfo(
+                  seatIndex: 2,
+                  userId: 'u_guest',
+                  name: '阿强',
+                  isBot: false,
+                  isHost: false,
+                  ready: true,
+                  online: true,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await _settleWithAssets(tester);
+    await _snap(tester, const ValueKey('lanRoom'), 'lan_room.png');
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('局域网对局牌桌快照', (WidgetTester tester) async {
+    setPhone(tester);
+    // 不连真服务器：只用来订阅消息流，状态由 initialState 提供
+    final client = GameClient(baseUrl: 'ws://127.0.0.1:1/ws');
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _themeWithFonts(),
+        home: RepaintBoundary(
+          key: const ValueKey('lanTable'),
+          child: LanTablePage(
+            client: client,
+            kind: GameKind.douDiZhu,
+            roomName: '老王的茶馆',
+            initialState: _fakeDouDiZhuState(),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+    await _settleWithAssets(tester);
+    await _snap(tester, const ValueKey('lanTable'), 'lan_table.png');
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('商城快照', (WidgetTester tester) async {
+    setPhone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _themeWithFonts(),
+        home: RepaintBoundary(
+          key: const ValueKey('shop'),
+          child: ShopPage(profile: _fakeProfile()),
+        ),
+      ),
+    );
+    await tester.pump();
+    await _settleWithAssets(tester);
+    await _snap(tester, const ValueKey('shop'), 'shop.png');
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('头衔页快照', (WidgetTester tester) async {
+    setPhone(tester);
+    await tester.pumpWidget(
+      MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: _themeWithFonts(),
+        home: RepaintBoundary(
+          key: const ValueKey('titles'),
+          child: TitlePage(profile: _fakeProfile()),
+        ),
+      ),
+    );
+    await tester.pump();
+    await _settleWithAssets(tester);
+    await _snap(tester, const ValueKey('titles'), 'titles.png');
+  }, timeout: const Timeout(Duration(minutes: 3)));
+}
+
+/// 造一个「我当地主、轮到我出牌」的斗地主牌局状态（与服务端下发的格式一致）。
+Map<String, dynamic> _fakeDouDiZhuState() {
+  List<Map<String, dynamic>> cards(List<List<int>> raw) => [
+    for (final item in raw) {'r': item[0], 's': item[1], 'c': 0},
+  ];
+
+  // 我的手牌 17 张（3~2 各一张 + 一对 5 + 王）
+  final myHand = <List<int>>[
+    [0, 0],
+    [1, 1],
+    [2, 2],
+    [3, 3],
+    [4, 0],
+    [4, 1],
+    [5, 2],
+    [6, 3],
+    [7, 0],
+    [8, 1],
+    [9, 2],
+    [10, 3],
+    [11, 0],
+    [12, 1],
+    [13, 0],
+    [14, 0],
+    [0, 1],
+  ];
+
+  return {
+    'roomId': 'lan_demo_1',
+    'kind': 'douDiZhu',
+    'phase': 'playing',
+    'currentSeat': 0,
+    'mySeat': 0,
+    'seats': [
+      {
+        'seatIndex': 0,
+        'playerId': 'u_host',
+        'userId': 'u_host',
+        'name': '本地玩家',
+        'isBot': false,
+        'isHost': true,
+        'online': true,
+        'handSize': 17,
+        'role': '地主',
+        'roleCode': 'landlord',
+        'bid': 3,
+      },
+      {
+        'seatIndex': 1,
+        'playerId': 'u_guest',
+        'userId': 'u_guest',
+        'name': '阿强',
+        'isBot': false,
+        'isHost': false,
+        'online': true,
+        'handSize': 14,
+        'role': '农民',
+        'roleCode': 'farmer',
+        'bid': 0,
+      },
+      {
+        'seatIndex': 2,
+        'playerId': '',
+        'userId': '',
+        'name': '电脑玩家',
+        'isBot': true,
+        'isHost': false,
+        'online': true,
+        'handSize': 11,
+        'role': '农民',
+        'roleCode': 'farmer',
+        'bid': 0,
+      },
+    ],
+    'myHand': cards(myHand),
+    'lastPlayed': cards([
+      [5, 0],
+      [6, 1],
+      [7, 2],
+    ]),
+    'lastPlayedSeat': 2,
+    'bottomCards': cards([
+      [8, 0],
+      [9, 3],
+      [10, 1],
+    ]),
+    'winnerId': null,
+    'settlement': null,
+    'landlordId': 'u_host',
+    'landlordSeat': 0,
+  };
+}
+
+/// 造一个「有一定余额、已经有点段位分」的档案。
+PlayerProfile _fakeProfile() {
+  final p = PlayerProfile(userId: 'u_host', displayName: '本地玩家', score: 940);
+  p.wallet.coins = 1260;
+  p.wallet.points = 85;
+  p.stats.gamesPlayed = 12;
+  p.stats.gamesWon = 7;
+  p.ownedItemIds.add('outfit_yunwen_jinpao');
+  p.equippedOutfitIds.add('outfit_yunwen_jinpao');
+  return p;
 }
