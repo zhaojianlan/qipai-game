@@ -791,4 +791,11 @@ packages/lan_core/            纯 Dart、零依赖（只用 dart:io）
 3. `tools/make_manifest.py` 排除 `tmp/`、二进制、构建产物，
    避免把 pid/日志提交进仓库
 
+另外一条权限坑：GitHub App token **没有 `workflows` 权限**，
+往 `.github/workflows/` 写文件一律 403
+（`create_or_update_file` 和 `push_files` 的 git data API 都试过，全拒）。
+CI 工作流文件只能留在本地、由仓库所有者自己 push，
+`make_manifest.py` 里把 `.github/` 排除掉（注意只是**连接器清单**排除，
+`.gitignore` 没排除，用户自己 `git push` 时会正常带上）。
+
 ---
