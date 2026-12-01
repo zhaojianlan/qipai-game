@@ -1,0 +1,29 @@
+name: qipai_client
+description: "棋牌游戏客户端（斗地主 / 三打哈），支持 Android 与 HarmonyOS。"
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  game_core:
+    path: ../../packages/game_core
+  provider: ^6.1.2
+  web_socket_channel: ^3.0.1
+  http: ^1.2.2
+  # 说明：暂不引入 shared_preferences 等含原生代码的插件，
+  # 以保证 Android / HarmonyOS 双端零原生依赖、构建链路最简。
+  # 需要持久化时优先用纯 Dart 方案或各端自实现。
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/art/
