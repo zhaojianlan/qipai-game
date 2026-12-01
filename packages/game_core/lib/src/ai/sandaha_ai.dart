@@ -62,7 +62,6 @@ class SanDaHaAi {
     required bool isDealer,
   }) {
     final trump = _trump;
-    final parser = SanDaHaComboParser(trump);
     final candidates = _enumerateLegal(hand, lead, trump);
 
     if (candidates.isEmpty) {
