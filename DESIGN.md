@@ -570,6 +570,6 @@ API 24 设备上根本不会走进 autofill；且本项目**没有任何输入�
 | 三打哈引擎 | ✅ 完成 | 叫分/亮主/抠底/出牌/计分 |
 | 服务端 | ✅ 完成 | e2e 13 项检查全通过 |
 | 客户端大厅/牌桌 | ✅ 完成 | `flutter analyze` 0 error，widget 测试 6/6 |
-| Android APK | ✅ 完成 | release 49.52MB，SHA256 `EBA6EB2A...FFF5C` |
+| Android APK | ✅ 完成 | release 43.89MB，SHA256 `C9A5B560...640EA1`（含压缩版美术，3 架构） |
 | 鸿蒙 HAP | ✅ 完成 | debug 97.56MB / release 22.21MB，`flutter build hap` exit=0 |
 | 鸿蒙真机安装 | ⏳ 待签名 | 需要开发者账号生成 `.p7b` 设备证书（见 §8.6） |
