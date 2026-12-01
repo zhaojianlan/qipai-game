@@ -229,10 +229,10 @@ class _CardPainter extends CustomPainter {
   void _paintFace(Canvas canvas, RRect r, Size size) {
     // 底：象牙白 + 竖向渐变
     final bg = Paint()
-      ..shader = LinearGradient(
+      ..shader = const LinearGradient(
         begin: Alignment.topCenter,
         end: Alignment.bottomCenter,
-        colors: [const Color(0xFFFFFDF7), AppTheme.ivory],
+        colors: [Color(0xFFFFFDF7), AppTheme.ivory],
       ).createShader(Offset.zero & size);
     canvas.drawRRect(r, bg);
 
