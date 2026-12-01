@@ -32,7 +32,7 @@ SKIP_FILES = {
     "local.properties", "package.json", "package-lock.json",
     "oh-package-lock.json5", "_args.json", "_verify_args.json",
     "_gh_args.json", "del_test.json", "_fix_const.py",
-    "_bg_args.json",
+    "_bg_args.json", "_sync_args.json",
 }
 
 # 文件名前缀黑名单

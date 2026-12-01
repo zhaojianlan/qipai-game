@@ -83,13 +83,13 @@ assets/chars/drafts/       早期人物方向稿（历史对照）
 | 模块 | 状态 | 验证 |
 |---|---|---|
 | 规则引擎（斗地主 + 三打哈 + AI） | ✅ | 62 个单测全绿，`dart analyze --fatal-infos` 无 issue |
-| 局域网核心（房间 / 房主服务 / 牌局裁决） | ✅ | 41 个单测（含 3 条真起服务的端到端） |
-| 玩家档案（钱包 / 商城 / 头衔） | ✅ | 57 个单测全绿 |
+| 局域网核心（房间 / 房主服务 / 牌局裁决） | ✅ | 46 个单测（含 3 条真起服务的端到端、5 条跨端局注转移） |
+| 玩家档案（钱包 / 商城 / 头衔 / **经济系统**） | ✅ | 86 个单测全绿（含「数值平衡」组） |
 | 服务端协议层 | ✅ | 11 个单测（畸形 JSON 不许变成合法指令、牌编码越界要拒） |
 | 端到端联机（3 客户端，公网服务端） | ✅ | 13 项检查全通过 |
-| 客户端 UI（大厅/牌桌/局域网/商城/头衔） | ✅ | 55 个测试全绿（含几何 + 像素级） |
+| 客户端 UI（大厅/牌桌/局域网/商城/头衔/**签到**） | ✅ | 68 个测试全绿（含几何 + 像素级） |
 | 人物立绘（4 角色 + 8 服装） | ✅ | 12 张 AI 写实国潮半身像，抠图透明底，商城 / 大厅已接真实头像 |
-| UI 真实渲染快照 | ✅ | 11 张 2340×1080 PNG，跑一次测试即重新生成 |
+| UI 真实渲染快照 | ✅ | 13 张 2340×1080 PNG，跑一次测试即重新生成 |
 | 源码托管（GitHub） | ✅ | `zhaojianlan/qipai-game`（public），逐文件 SHA 校验一致 |
 | GitHub Actions CI | ⚠️ | 工作流已写好（`.github/workflows/ci.yml`），但**连接器推不上去**（见下） |
 | Android APK | ✅ | release |
@@ -99,16 +99,16 @@ assets/chars/drafts/       早期人物方向稿（历史对照）
 ### 构建产物
 
 ```
-dist/qipai-release.apk                                 (51.3MB, 2026-12-02)
-dist/qipai-release-unsigned.hap                        (25.1MB, release 免签名, 2026-12-02)
+dist/qipai-release.apk                                 (51.5MB, 2026-12-02)
+dist/qipai-release-unsigned.hap                        (25.3MB, release 免签名, 2026-12-02)
 dist/qipai-debug-unsigned.hap                          (97.6MB, 上一轮 debug 产物)
 ```
 
 SHA256：
 
 ```
-qipai-release.apk           A4D5B7BA0A41C493D18D97D33685A1EB4760E130B73787E73EF99136D2ABBF7C
-qipai-release-unsigned.hap  F76B2062590008A452609AC339A39D6D5AF96021D9DC7AE700BFD181112B30FA
+qipai-release.apk           758A8D82A04F0E321370AE269CED568C6106C9A796FA6406EFD718CAD5C0DF14
+qipai-release-unsigned.hap  8E32DBBC221BFADB43E65CB1038DD5628A8CCC35193B47C7F5DBF8F209FDFD67
 ```
 
 ### UI 真实渲染快照
@@ -133,6 +133,8 @@ cd apps/client && flutter test test/ui_snapshot_test.dart
 | 商城（服装页） | `docs/ui/shop.png` |
 | 商城（角色页） | `docs/ui/shop_chars.png` |
 | 头衔页 | `docs/ui/titles.png` |
+| **每日签到面板（7 天阶梯）** | `docs/ui/daily_login.png` |
+| **结算明细面板** | `docs/ui/settlement.png` |
 
 > 仓库里存的是 **600px 降采样版**（`assets/ui_b64/*.b64`，PNG 无法直连 GitHub
 > 文本接口），跑 `python tools/restore_binaries.py` 可还原。
@@ -251,7 +253,7 @@ python tools/verify_remote.py tools/manifest_full.json   # 逐文件比对远端
 > 而且鸿蒙 fork（`oh-3.50.0-preview`）还没提供 `material_ui`，迁移要另开一条线。
 > error / warning 仍然会让 CI 失败。
 
-本地按同一套命令演练过，全绿（226 个单测 + 13 项端到端检查）。
+本地按同一套命令演练过，全绿（273 个单测 + 13 项端到端检查）。
 
 ### 测试都在守什么
 
