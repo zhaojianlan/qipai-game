@@ -45,6 +45,10 @@ SKIP_PATH_PREFIX = (
     "tools/flutter-sdk",
     "tools/dl",
     "tools/manifest",    # 提交清单本身是临时产物
+    # GitHub App token 没有 workflows 权限，往 .github/workflows/ 写文件一律 403
+    # （Contents API 和 git data API 都试过）。工作流文件留在本地仓库里，
+    # 用户用自己的 git 凭据 push 时会正常带上；只是连接器提交不了。
+    ".github/",
 )
 
 
