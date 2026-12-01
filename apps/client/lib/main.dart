@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'core/profile_scope.dart';
 import 'pages/lobby_page.dart';
 import 'theme/app_theme.dart';
 
@@ -13,6 +16,11 @@ void main() {
     DeviceOrientation.landscapeLeft,
     DeviceOrientation.landscapeRight,
   ]);
+
+  // 读本地存档（钱包 / 段位 / 已购商品 / 战绩）。
+  // **不 await** —— 不阻塞首帧；读完后 ProfileScope 会 notifyListeners，
+  // 大厅与牌桌上的 wallet chip 自动刷新。
+  unawaited(ProfileScope.instance.load());
 
   runApp(const QiPaiApp());
 }
