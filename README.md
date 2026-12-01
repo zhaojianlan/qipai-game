@@ -158,6 +158,25 @@ cd apps/server && dart run tool/e2e_test.dart
 cd apps/client && flutter test
 ```
 
+### 源码同步与校验
+
+仓库 `zhaojianlan/qipai-game`（public）通过 GitHub MCP 连接器逐文件提交，
+所以本地和远端可能悄悄不一致（提交静默失败、并发写参数被抢）。
+配套三个工具用来收敛：
+
+```bash
+python tools/make_manifest.py tools/manifest_full.json   # 扫描全工程（自动排除构建产物/二进制/tmp）
+python tools/submit.py        tools/manifest_full.json   # 提交（逐文件 create_or_update_file）
+python tools/verify_remote.py tools/manifest_full.json   # 逐文件比对远端 blob SHA vs 本地 blob SHA
+```
+
+`verify_remote.py` 用**独立的** `_verify_args.json`，
+不与 `submit.py` 的 `_args.json` 共用 —— 共用会在并发时写坏参数。
+加 `--fix` 可把不一致的文件直接重提。
+
+> ⚠️ 提交前**必须**跑一遍校验：批量提交时出现过 5 个文件远端根本没建、16 个内容与本地不一致，
+> 而提交过程**没有任何报错**。
+
 ### 测试都在守什么
 
 | 测试 | 守住的东西 |
@@ -199,6 +218,10 @@ AI 出图无法保证，且放大后模糊。
 **字体兜底链**在 `AppTheme.fontFamilyFallback`：Flutter 的 `Material(textStyle:)`
 会**整体替换** bodyMedium，按钮样式一旦自带 textStyle，字体族就丢了，
 中文会掉回不含汉字的默认字体。详见 DESIGN.md「附二·二」坑 15–19。
+
+> ⚠️ 人物抠图稿是 RGBA 的，base64 导出时**不能** `convert("RGB")`，
+> 否则 alpha 被丢掉、抠图预览和原图字节完全一样（还原出来还是宝蓝背景）。
+> 带 alpha 的走 `FASTOCTREE` 量化。详见 DESIGN.md 坑 25。
 
 ### 人物素材（方向稿待拍板）
 
