@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:player_profile/player_profile.dart';
 
 import '../core/game_types.dart';
+import '../core/profile_scope.dart';
 import '../theme/app_theme.dart';
-import '../widgets/fan_hand.dart';
+import '../widgets/hand_row.dart';
 import '../widgets/playing_card.dart';
 
 /// 牌桌页面（斗地主 / 三打哈共用布局，按人数自适应）。
 ///
+/// **只做横屏**：手牌要"整齐地一直排开"才看得清，竖屏 360 宽排不下 17 张，
+/// 横屏 780 宽可以几乎完全展开。
+///
 /// 座位按国内牌桌习惯排布：
-/// - 自己（玩家）在**下方**
+/// - 自己（玩家）在**左下**，手牌横排在底部
 /// - 下家在**右**、对家在**上**、上家在**左**
-/// 斗地主 3 人 → 下家(右) + 对家(上)；三打哈 4 人 → 下家(右) + 对家(上) + 上家(左)
 class TablePage extends StatefulWidget {
   const TablePage({
     super.key,
@@ -45,6 +49,12 @@ class _TablePageState extends State<TablePage> {
   /// 底分与倍数（演示）。
   int _baseScore = 10;
   int _multiplier = 1;
+
+  /// 本局是否已经打完（手牌出完）。
+  ///
+  /// 本地人机牌桌是**演示牌桌**（没有完整对局流程），
+  /// 所以胜负判定就是「把手牌出完」—— 出完即算赢，发放金币 / 积分。
+  bool _won = false;
 
   @override
   void initState() {
@@ -100,17 +110,20 @@ class _TablePageState extends State<TablePage> {
         final combo = parser.parse([c]);
         if (combo == null) continue;
         if (_lastPlayed.isEmpty ||
-            checker.check(
-              lead: parser.parse(_lastPlayed),
-              hand: _hand,
-              play: combo,
-            ).ok) {
+            checker
+                .check(
+                  lead: parser.parse(_lastPlayed),
+                  hand: _hand,
+                  play: combo,
+                )
+                .ok) {
           candidates.add([c]);
         }
       }
       if (candidates.isEmpty) return null;
-      candidates.sort((a, b) =>
-          trump.slotOf(a.first).compareTo(trump.slotOf(b.first)));
+      candidates.sort(
+        (a, b) => trump.slotOf(a.first).compareTo(trump.slotOf(b.first)),
+      );
       return candidates.first;
     }
 
@@ -155,15 +168,19 @@ class _TablePageState extends State<TablePage> {
 
   void _playCards() {
     if (_selected.isEmpty) return;
-    final cards =
-        _hand.where((c) => _selected.contains(c.id)).toList();
+    final cards = _hand.where((c) => _selected.contains(c.id)).toList();
     setState(() {
       _lastPlayed = cards;
       _hand.removeWhere((c) => _selected.contains(c.id));
       _selected.clear();
       _hintMode = false;
       _multiplier = _multiplier * 2;
+      if (_hand.isEmpty) _won = true;
     });
+    // **打完一局就结算**：发金币 / 积分 / 段位分，并落盘。
+    if (_won) {
+      ProfileScope.instance.applyMatchResult(true);
+    }
   }
 
   @override
@@ -183,63 +200,95 @@ class _TablePageState extends State<TablePage> {
               end: Alignment.bottomCenter,
               colors: [
                 AppTheme.bgDeep.withValues(alpha: 0.62),
-                AppTheme.bgDeep.withValues(alpha: 0.18),
+                AppTheme.bgDeep.withValues(alpha: 0.20),
                 AppTheme.bgDeep.withValues(alpha: 0.90),
               ],
               stops: const [0, 0.42, 1],
             ),
           ),
           child: SafeArea(
-            child: Column(
+            child: Stack(
               children: [
-                _TopBar(
-                  kind: widget.kind,
-                  baseScore: _baseScore,
-                  multiplier: _multiplier,
-                ),
-                Expanded(
-                  child: Stack(
-                    children: [
-                      for (var i = 0; i < _opponentCount; i++)
-                        _seatSlot(i),
-                      // 中央出牌区
-                      Align(
-                        alignment: Alignment.topCenter,
-                        child: Padding(
-                          padding: const EdgeInsets.only(top: 96),
-                          child: _CenterPlayArea(
-                            lastPlayed: _lastPlayed,
-                            kind: widget.kind,
+                Column(
+                  children: [
+                    _TopBar(
+                      kind: widget.kind,
+                      baseScore: _baseScore,
+                      multiplier: _multiplier,
+                    ),
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          // 左栏：自己
+                          SizedBox(
+                            width: 152,
+                            child: _SelfPanel(
+                              handCount: _hand.length,
+                              selectedCount: _selected.length,
+                            ),
                           ),
-                        ),
-                      ),
-                      // 牌桌状态条
-                      Align(
-                        alignment: Alignment.bottomCenter,
-                        child: Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: _StatusBar(
-                            kind: widget.kind,
-                            phase: _lastPlayed.isEmpty ? '出牌中' : '跟牌',
-                            handCount: _hand.length,
+                          // 中区：上家 / 对家 / 下家 + 中央出牌区
+                          Expanded(
+                            child: Column(
+                              children: [
+                                SizedBox(
+                                  height: 46,
+                                  child: Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      if (_opponentCount >= 3)
+                                        _seatAt('上家', _opponentCount - 1)
+                                      else
+                                        const SizedBox.shrink(),
+                                      _seatAt('对家', 1),
+                                      if (_opponentCount >= 2)
+                                        _seatAt('下家', 0)
+                                      else
+                                        const SizedBox.shrink(),
+                                    ],
+                                  ),
+                                ),
+                                Expanded(
+                                  child: Center(
+                                    child: _CenterPlayArea(
+                                      lastPlayed: _lastPlayed,
+                                      kind: widget.kind,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
+                        ],
                       ),
-                    ],
-                  ),
+                    ),
+                    // 手牌：横跨全宽，水平整齐直排（17 张也能几乎完全展开）
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(10, 0, 10, 0),
+                      child: HandRow(
+                        cards: _hand,
+                        selected: _selected,
+                        hintIds: _hintMode ? _selected : const <int>{},
+                        onToggle: _toggleCard,
+                      ),
+                    ),
+                    _BottomBar(
+                      phase: _won
+                          ? '已通关'
+                          : (_lastPlayed.isEmpty ? '出牌中' : '跟牌'),
+                      kind: widget.kind,
+                      handCount: _hand.length,
+                      canPlay: _selected.isNotEmpty && !_won,
+                      onHint: _won ? () {} : _showHint,
+                      onClear: _won ? () {} : _clearSelection,
+                      onPlay: _playCards,
+                    ),
+                  ],
                 ),
-                FanHand(
-                  cards: _hand,
-                  selected: _selected,
-                  hintIds: _hintMode ? _selected : const <int>{},
-                  onToggle: _toggleCard,
-                ),
-                _ActionBar(
-                  onHint: _showHint,
-                  onClear: _clearSelection,
-                  onPlay: _playCards,
-                  canPlay: _selected.isNotEmpty,
-                ),
+                // 通关横幅（覆盖在牌桌之上）
+                if (_won) _winBanner(),
               ],
             ),
           ),
@@ -248,40 +297,78 @@ class _TablePageState extends State<TablePage> {
     );
   }
 
-  /// 按座位标签把对手摆到桌面的三个方位。
-  Widget _seatSlot(int i) {
-    final seatLabel = const ['下家', '对家', '上家'][i];
-    final name = i < widget.playerNames.length
-        ? widget.playerNames[i]
-        : '玩家${i + 1}';
+  /// 通关横幅：显示奖励与当前段位。
+  Widget _winBanner() {
+    final p = ProfileScope.instance.profile;
+    return Positioned.fill(
+      child: Container(
+        color: AppTheme.bgDeep.withValues(alpha: 0.72),
+        alignment: Alignment.center,
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(28, 18, 28, 18),
+          decoration: BoxDecoration(
+            color: AppTheme.surface,
+            borderRadius: BorderRadius.circular(AppTheme.radiusLg),
+            border: Border.all(color: AppTheme.gold, width: 1.6),
+            boxShadow: [
+              BoxShadow(
+                color: AppTheme.gold.withValues(alpha: 0.30),
+                blurRadius: 26,
+              ),
+            ],
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.emoji_events,
+                size: 34,
+                color: AppTheme.goldLight,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '通关！',
+                style: AppTheme.font(
+                  const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.goldLight,
+                    letterSpacing: 4,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                '本局奖励 +${MatchReward.winCoins} 币 / +${MatchReward.winPoints} 积分'
+                ' · 当前 ${p.currentTitle.name} · ${p.score} 分',
+                style: AppTheme.font(
+                  TextStyle(
+                    fontSize: 12,
+                    color: AppTheme.textSecondary.withValues(alpha: 0.9),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
-    final seat = _OpponentSeat(
+  /// 按座位标签摆一个对手座位卡。
+  ///
+  /// [index] 是该对手在座位序列里的下标（下家=0，对家=1，上家=2）。
+  Widget _seatAt(String seatLabel, int index) {
+    final name = index < widget.playerNames.length
+        ? widget.playerNames[index]
+        : '玩家${index + 1}';
+
+    return _OpponentSeat(
       name: name,
       seatLabel: seatLabel,
       cardCount: 17,
-      isCurrent: i == 0,
+      isCurrent: index == 0,
     );
-
-    switch (seatLabel) {
-      case '下家':
-        return Align(
-          alignment: Alignment.centerRight,
-          child: Padding(
-              padding: const EdgeInsets.only(right: 8), child: seat),
-        );
-      case '对家':
-        return Align(
-          alignment: Alignment.topCenter,
-          child: Padding(
-              padding: const EdgeInsets.only(top: 2), child: seat),
-        );
-      default:
-        return Align(
-          alignment: Alignment.centerLeft,
-          child: Padding(
-              padding: const EdgeInsets.only(left: 8), child: seat),
-        );
-    }
   }
 }
 
@@ -299,48 +386,51 @@ class _TopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(10, 6, 10, 2),
+      padding: const EdgeInsets.fromLTRB(6, 4, 8, 0),
       child: Row(
         children: [
           IconButton(
             onPressed: () => Navigator.of(context).maybePop(),
-            icon: const Icon(Icons.arrow_back_ios_new,
-                size: 18, color: AppTheme.goldLight),
+            icon: const Icon(
+              Icons.arrow_back_ios_new,
+              size: 17,
+              color: AppTheme.goldLight,
+            ),
+            visualDensity: VisualDensity.compact,
           ),
-          Expanded(
-            child: Column(
-              children: [
-                Text(
-                  kind.label,
-                  style: AppTheme.withFallback(
-                    const TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.goldLight,
-                      letterSpacing: 3,
-                    ),
-                  ),
-                ),
-                Text(
-                  '经典规则 · 第 1 局',
-                  style: AppTheme.withFallback(
-                    TextStyle(
-                      fontSize: 11,
-                      color: AppTheme.textSecondary.withValues(alpha: 0.7),
-                    ),
-                  ),
-                ),
-              ],
+          Text(
+            kind.label,
+            style: AppTheme.font(
+              const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppTheme.goldLight,
+                letterSpacing: 3,
+              ),
             ),
           ),
+          const SizedBox(width: 10),
+          Text(
+            '经典规则 · 第 1 局',
+            style: AppTheme.font(
+              TextStyle(
+                fontSize: 11,
+                color: AppTheme.textSecondary.withValues(alpha: 0.7),
+              ),
+            ),
+          ),
+          const Spacer(),
           _ScorePill(label: '底分', value: '$baseScore'),
           const SizedBox(width: 6),
           _ScorePill(label: '倍数', value: '×$multiplier'),
-          const SizedBox(width: 2),
           IconButton(
             onPressed: () {},
-            icon: const Icon(Icons.settings_outlined,
-                size: 20, color: AppTheme.goldLight),
+            icon: const Icon(
+              Icons.settings_outlined,
+              size: 19,
+              color: AppTheme.goldLight,
+            ),
+            visualDensity: VisualDensity.compact,
           ),
         ],
       ),
@@ -358,7 +448,7 @@ class _ScorePill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: AppTheme.bgDeep.withValues(alpha: 0.55),
         borderRadius: BorderRadius.circular(AppTheme.radiusSm),
@@ -367,22 +457,23 @@ class _ScorePill extends StatelessWidget {
           width: 1,
         ),
       ),
-      child: Column(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Text(
             label,
             style: AppTheme.font(
               TextStyle(
-                fontSize: 9,
+                fontSize: 10,
                 color: AppTheme.textSecondary.withValues(alpha: 0.75),
               ),
             ),
           ),
+          const SizedBox(width: 4),
           Text(
             value,
             style: AppTheme.font(
-              TextStyle(
+              const TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.goldLight,
@@ -390,6 +481,208 @@ class _ScorePill extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 左栏：自己的信息（头衔 / 钱包待接入商城系统）。
+class _SelfPanel extends StatelessWidget {
+  const _SelfPanel({required this.handCount, required this.selectedCount});
+
+  final int handCount;
+  final int selectedCount;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.fromLTRB(6, 4, 2, 6),
+      padding: const EdgeInsets.fromLTRB(9, 8, 9, 8),
+      decoration: BoxDecoration(
+        color: AppTheme.bgDeep.withValues(alpha: 0.45),
+        borderRadius: BorderRadius.circular(AppTheme.radiusMd),
+        border: Border.all(
+          color: AppTheme.goldDim.withValues(alpha: 0.35),
+          width: 1,
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppTheme.jade,
+                  border: Border.all(
+                    color: AppTheme.goldDim.withValues(alpha: 0.9),
+                    width: 1.4,
+                  ),
+                ),
+                child: const Icon(
+                  Icons.person,
+                  color: AppTheme.goldLight,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '本地玩家',
+                      style: AppTheme.font(
+                        const TextStyle(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.textPrimary,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '剩牌 $handCount',
+                      style: AppTheme.font(
+                        TextStyle(
+                          fontSize: 10,
+                          color: AppTheme.textSecondary.withValues(alpha: 0.75),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          // 头衔 + 钱包（**真实数值**，来自全局档案 ProfileScope）
+          AnimatedBuilder(
+            animation: ProfileScope.instance,
+            builder: (context, _) {
+              final p = ProfileScope.instance.profile;
+              final tier = p.currentTitle;
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Color(tier.colorValue).withValues(alpha: 0.16),
+                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+                      border: Border.all(
+                        color: Color(tier.colorValue).withValues(alpha: 0.7),
+                      ),
+                    ),
+                    child: Text(
+                      '${tier.name} · ${p.score} 分',
+                      style: AppTheme.font(
+                        const TextStyle(
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                          color: AppTheme.goldLight,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      _WalletChip(
+                        icon: Icons.monetization_on_outlined,
+                        value: '${p.wallet.coins}',
+                        label: '币',
+                      ),
+                      const SizedBox(width: 6),
+                      _WalletChip(
+                        icon: Icons.star_outline,
+                        value: '${p.wallet.points}',
+                        label: '分',
+                      ),
+                    ],
+                  ),
+                ],
+              );
+            },
+          ),
+          const Spacer(),
+          Text(
+            selectedCount > 0 ? '已选 $selectedCount 张' : '点击手牌选择',
+            style: AppTheme.font(
+              TextStyle(
+                fontSize: 11,
+                color: selectedCount > 0
+                    ? AppTheme.goldLight
+                    : AppTheme.textSecondary.withValues(alpha: 0.6),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _WalletChip extends StatelessWidget {
+  const _WalletChip({
+    required this.icon,
+    required this.value,
+    required this.label,
+  });
+
+  final IconData icon;
+  final String value;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        decoration: BoxDecoration(
+          color: AppTheme.bgDeep.withValues(alpha: 0.5),
+          borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+          border: Border.all(
+            color: AppTheme.goldDim.withValues(alpha: 0.4),
+            width: 1,
+          ),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 12, color: AppTheme.goldDim),
+            const SizedBox(width: 3),
+            // 数字可能很长（几千币）—— 必须能压缩，否则会把面板撑破
+            Flexible(
+              child: Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTheme.font(
+                  const TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.goldLight,
+                  ),
+                ),
+              ),
+            ),
+            Text(
+              label,
+              style: AppTheme.font(
+                TextStyle(
+                  fontSize: 9,
+                  color: AppTheme.textSecondary.withValues(alpha: 0.7),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -411,7 +704,7 @@ class _OpponentSeat extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
+      padding: const EdgeInsets.fromLTRB(6, 5, 6, 5),
       decoration: BoxDecoration(
         color: AppTheme.bgDeep.withValues(alpha: 0.62),
         borderRadius: BorderRadius.circular(AppTheme.radiusMd),
@@ -433,13 +726,15 @@ class _OpponentSeat extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Container(
-            width: 34,
-            height: 34,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: AppTheme.jade,
               border: Border.all(
-                  color: AppTheme.goldDim.withValues(alpha: 0.8), width: 1.2),
+                color: AppTheme.goldDim.withValues(alpha: 0.8),
+                width: 1.2,
+              ),
             ),
             child: Center(
               child: Text(
@@ -448,13 +743,13 @@ class _OpponentSeat extends StatelessWidget {
                   const TextStyle(
                     color: AppTheme.goldLight,
                     fontWeight: FontWeight.w700,
-                    fontSize: 15,
+                    fontSize: 13,
                   ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 7),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
@@ -463,25 +758,24 @@ class _OpponentSeat extends StatelessWidget {
                 name,
                 style: AppTheme.font(
                   const TextStyle(
-                    fontSize: 13,
+                    fontSize: 12,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.textPrimary,
                   ),
                 ),
               ),
-              const SizedBox(height: 1),
               Text(
                 '$seatLabel · $cardCount 张',
                 style: AppTheme.font(
                   TextStyle(
-                    fontSize: 10,
+                    fontSize: 9,
                     color: AppTheme.textSecondary.withValues(alpha: 0.75),
                   ),
                 ),
               ),
             ],
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 7),
           _MiniBacks(count: cardCount),
         ],
       ),
@@ -497,21 +791,21 @@ class _MiniBacks extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final shown = count.clamp(0, 6);
+    final shown = count.clamp(0, 5);
     return SizedBox(
-      width: shown == 0 ? 0 : 12 + (shown - 1) * 5.0,
-      height: 30,
+      width: shown == 0 ? 0 : 10 + (shown - 1) * 4.0,
+      height: 26,
       child: Stack(
         children: [
           for (var i = 0; i < shown; i++)
             Positioned(
-              left: i * 5.0,
+              left: i * 4.0,
               top: 0,
               child: Container(
-                width: 15,
-                height: 22,
+                width: 13,
+                height: 19,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(3),
+                  borderRadius: BorderRadius.circular(2.5),
                   border: Border.all(
                     color: AppTheme.goldDim.withValues(alpha: 0.85),
                     width: 1,
@@ -539,7 +833,7 @@ class _CenterPlayArea extends StatelessWidget {
   Widget build(BuildContext context) {
     if (lastPlayed.isEmpty) {
       return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
         decoration: BoxDecoration(
           color: AppTheme.bgDeep.withValues(alpha: 0.42),
           borderRadius: BorderRadius.circular(AppTheme.radiusLg),
@@ -551,16 +845,18 @@ class _CenterPlayArea extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(Icons.style_outlined,
-                size: 15,
-                color: AppTheme.textSecondary.withValues(alpha: 0.55)),
-            const SizedBox(width: 8),
+            Icon(
+              Icons.style_outlined,
+              size: 14,
+              color: AppTheme.textSecondary.withValues(alpha: 0.55),
+            ),
+            const SizedBox(width: 7),
             Text(
               '等待出牌',
-              style: AppTheme.withFallback(
+              style: AppTheme.font(
                 TextStyle(
                   color: AppTheme.textSecondary.withValues(alpha: 0.7),
-                  fontSize: 13,
+                  fontSize: 12,
                   letterSpacing: 2,
                 ),
               ),
@@ -571,15 +867,15 @@ class _CenterPlayArea extends StatelessWidget {
     }
 
     // 出牌区：牌互相叠压，只露出上半部分，像真的把牌甩在桌上
-    const cw = 64.0;
-    const step = 34.0;
+    const cw = 58.0;
+    const step = 30.0;
     final width = (lastPlayed.length - 1) * step + cw;
 
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 2),
           decoration: BoxDecoration(
             color: AppTheme.bgDeep.withValues(alpha: 0.6),
             borderRadius: BorderRadius.circular(20),
@@ -590,16 +886,16 @@ class _CenterPlayArea extends StatelessWidget {
           ),
           child: Text(
             '上家出牌',
-            style: AppTheme.withFallback(
-              TextStyle(
-                fontSize: 11,
+            style: AppTheme.font(
+              const TextStyle(
+                fontSize: 10,
                 color: AppTheme.goldLight,
                 letterSpacing: 2,
               ),
             ),
           ),
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 5),
         SizedBox(
           height: cw * 1.42,
           width: width,
@@ -619,57 +915,6 @@ class _CenterPlayArea extends StatelessWidget {
   }
 }
 
-/// 牌桌底部的状态条：底分 / 倍数 / 规则要点。
-class _StatusBar extends StatelessWidget {
-  const _StatusBar({
-    required this.kind,
-    required this.phase,
-    required this.handCount,
-  });
-
-  final GameKind kind;
-  final String phase;
-  final int handCount;
-
-  @override
-  Widget build(BuildContext context) {
-    final rule = kind == GameKind.douDiZhu ? '炸弹翻倍' : '常主 王·2·7';
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppTheme.bgDeep.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: AppTheme.goldDim.withValues(alpha: 0.45),
-          width: 1,
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _StatusItem(label: '阶段', value: phase),
-          _dot(),
-          _StatusItem(label: '规则', value: rule),
-          _dot(),
-          _StatusItem(label: '我方剩牌', value: '$handCount'),
-        ],
-      ),
-    );
-  }
-
-  Widget _dot() => Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 10),
-        child: Container(
-          width: 3,
-          height: 3,
-          decoration: BoxDecoration(
-            color: AppTheme.goldDim.withValues(alpha: 0.8),
-            shape: BoxShape.circle,
-          ),
-        ),
-      );
-}
-
 class _StatusItem extends StatelessWidget {
   const _StatusItem({required this.label, required this.value});
 
@@ -685,7 +930,7 @@ class _StatusItem extends StatelessWidget {
           '$label ',
           style: AppTheme.font(
             TextStyle(
-              fontSize: 11,
+              fontSize: 10,
               color: AppTheme.textSecondary.withValues(alpha: 0.7),
             ),
           ),
@@ -694,7 +939,7 @@ class _StatusItem extends StatelessWidget {
           value,
           style: AppTheme.font(
             TextStyle(
-              fontSize: 12,
+              fontSize: 11,
               fontWeight: FontWeight.w700,
               color: AppTheme.goldLight,
             ),
@@ -705,46 +950,83 @@ class _StatusItem extends StatelessWidget {
   }
 }
 
-class _ActionBar extends StatelessWidget {
-  const _ActionBar({
+/// 底部一行：辅助操作（左）+ 状态条（中）+ 出牌主操作（右）。
+class _BottomBar extends StatelessWidget {
+  const _BottomBar({
+    required this.phase,
+    required this.kind,
+    required this.handCount,
+    required this.canPlay,
     required this.onHint,
     required this.onClear,
     required this.onPlay,
-    required this.canPlay,
   });
 
+  final String phase;
+  final GameKind kind;
+  final int handCount;
+  final bool canPlay;
   final VoidCallback onHint;
   final VoidCallback onClear;
   final VoidCallback onPlay;
-  final bool canPlay;
 
   @override
   Widget build(BuildContext context) {
+    final rule = kind == GameKind.douDiZhu ? '炸弹翻倍' : '常主 王·2·7';
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 2, 16, 14),
+      padding: const EdgeInsets.fromLTRB(10, 4, 10, 8),
       child: Row(
         children: [
-          Expanded(
-            child: OutlinedButton(
+          SizedBox(
+            width: 104,
+            child: OutlinedButton.icon(
               onPressed: onHint,
-              style: AppTheme.secondaryButtonStyle(height: 48, fontSize: 15),
-              child: const Text('提示'),
+              icon: const Icon(Icons.lightbulb_outline, size: 15),
+              label: const Text('提示'),
+              style: AppTheme.secondaryButtonStyle(height: 40, fontSize: 13),
             ),
           ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: OutlinedButton(
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 104,
+            child: OutlinedButton.icon(
               onPressed: onClear,
-              style: AppTheme.secondaryButtonStyle(height: 48, fontSize: 15),
-              child: const Text('不要'),
+              icon: const Icon(Icons.close, size: 15),
+              label: const Text('不要'),
+              style: AppTheme.secondaryButtonStyle(height: 40, fontSize: 13),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 12),
           Expanded(
-            flex: 2,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppTheme.bgDeep.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(
+                  color: AppTheme.goldDim.withValues(alpha: 0.4),
+                  width: 1,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _StatusItem(label: '阶段', value: phase),
+                  _dot(),
+                  _StatusItem(label: '规则', value: rule),
+                  _dot(),
+                  _StatusItem(label: '我方剩牌', value: '$handCount'),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          SizedBox(
+            width: 150,
             child: FilledButton(
               onPressed: canPlay ? onPlay : null,
-              style: AppTheme.primaryButtonStyle(height: 48, fontSize: 16),
+              style: AppTheme.primaryButtonStyle(height: 40, fontSize: 16),
               child: const Text('出牌'),
             ),
           ),
@@ -752,4 +1034,16 @@ class _ActionBar extends StatelessWidget {
       ),
     );
   }
+
+  Widget _dot() => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    child: Container(
+      width: 3,
+      height: 3,
+      decoration: BoxDecoration(
+        color: AppTheme.goldDim.withValues(alpha: 0.8),
+        shape: BoxShape.circle,
+      ),
+    ),
+  );
 }
