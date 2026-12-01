@@ -1,0 +1,38 @@
+[
+    {
+        "name":  "char_A_male_01",
+        "cutout_node":  "469335053468641",
+        "path":  "D:\\newpro\\game\\棋牌游戏\\assets\\chars\\drafts\\char_A_male_01_cutout.png",
+        "bytes":  1230591
+    },
+    {
+        "name":  "char_A_female_01",
+        "cutout_node":  "469335326110026",
+        "path":  "D:\\newpro\\game\\棋牌游戏\\assets\\chars\\drafts\\char_A_female_01_cutout.png",
+        "bytes":  1192905
+    },
+    {
+        "name":  "char_B_male_01",
+        "cutout_node":  "469335156695199",
+        "path":  "D:\\newpro\\game\\棋牌游戏\\assets\\chars\\drafts\\char_B_male_01_cutout.png",
+        "bytes":  1082038
+    },
+    {
+        "name":  "char_B_female_01",
+        "cutout_node":  "469335053468670",
+        "path":  "D:\\newpro\\game\\棋牌游戏\\assets\\chars\\drafts\\char_B_female_01_cutout.png",
+        "bytes":  1175864
+    },
+    {
+        "name":  "char_C_male_01",
+        "cutout_node":  "469335238815845",
+        "path":  "D:\\newpro\\game\\棋牌游戏\\assets\\chars\\drafts\\char_C_male_01_cutout.png",
+        "bytes":  774580
+    },
+    {
+        "name":  "char_C_female_01",
+        "cutout_node":  "469335251411557",
+        "path":  "D:\\newpro\\game\\棋牌游戏\\assets\\chars\\drafts\\char_C_female_01_cutout.png",
+        "bytes":  893488
+    }
+]
