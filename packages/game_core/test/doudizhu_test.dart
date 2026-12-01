@@ -67,11 +67,11 @@ void main() {
 
     test('顺子 5 张起', () {
       final ok = parser.parse([
-        Card(Rank.r3, Suit.spade),
-        Card(Rank.r4, Suit.heart),
-        Card(Rank.r5, Suit.club),
-        Card(Rank.r6, Suit.diamond),
-        Card(Rank.r7, Suit.spade),
+        const Card(Rank.r3, Suit.spade),
+        const Card(Rank.r4, Suit.heart),
+        const Card(Rank.r5, Suit.club),
+        const Card(Rank.r6, Suit.diamond),
+        const Card(Rank.r7, Suit.spade),
       ]);
       expect(ok!.type, ComboType.straight);
       expect(ok.chainLength, 5);
@@ -79,22 +79,22 @@ void main() {
 
       // 4 张不成顺
       final short = parser.parse([
-        Card(Rank.r3, Suit.spade),
-        Card(Rank.r4, Suit.heart),
-        Card(Rank.r5, Suit.club),
-        Card(Rank.r6, Suit.diamond),
+        const Card(Rank.r3, Suit.spade),
+        const Card(Rank.r4, Suit.heart),
+        const Card(Rank.r5, Suit.club),
+        const Card(Rank.r6, Suit.diamond),
       ]);
       expect(short, isNull);
     });
 
     test('顺子不能含 2 和王', () {
       final c = parser.parse([
-        Card(Rank.r10, Suit.spade),
-        Card(Rank.rJ, Suit.heart),
-        Card(Rank.rQ, Suit.club),
-        Card(Rank.rK, Suit.diamond),
-        Card(Rank.rA, Suit.spade),
-        Card(Rank.r2, Suit.heart),
+        const Card(Rank.r10, Suit.spade),
+        const Card(Rank.rJ, Suit.heart),
+        const Card(Rank.rQ, Suit.club),
+        const Card(Rank.rK, Suit.diamond),
+        const Card(Rank.rA, Suit.spade),
+        const Card(Rank.r2, Suit.heart),
       ]);
       expect(c, isNull);
     });
@@ -125,9 +125,9 @@ void main() {
         ...cardsOf(Rank.r3, 3),
         ...cardsOf(Rank.r4, 3),
         ...cardsOf(Rank.r5, 3),
-        Card(Rank.r9, Suit.spade),
-        Card(Rank.rJ, Suit.heart),
-        Card(Rank.rQ, Suit.club),
+        const Card(Rank.r9, Suit.spade),
+        const Card(Rank.rJ, Suit.heart),
+        const Card(Rank.rQ, Suit.club),
       ]);
       expect(c, isNotNull);
       expect(c!.type, ComboType.airplaneOne);
@@ -137,8 +137,8 @@ void main() {
     test('四带二', () {
       final c = parser.parse([
         ...cardsOf(Rank.r8, 4),
-        Card(Rank.r3, Suit.spade),
-        Card(Rank.rJ, Suit.heart),
+        const Card(Rank.r3, Suit.spade),
+        const Card(Rank.rJ, Suit.heart),
       ]);
       expect(c!.type, ComboType.fourTwo);
     });
@@ -177,11 +177,11 @@ void main() {
     test('炸弹压一切非炸弹', () {
       final bomb = parser.parse(cardsOf(Rank.r3, 4))!;
       final straight = parser.parse([
-        Card(Rank.r3, Suit.spade),
-        Card(Rank.r4, Suit.heart),
-        Card(Rank.r5, Suit.club),
-        Card(Rank.r6, Suit.diamond),
-        Card(Rank.r7, Suit.spade),
+        const Card(Rank.r3, Suit.spade),
+        const Card(Rank.r4, Suit.heart),
+        const Card(Rank.r5, Suit.club),
+        const Card(Rank.r6, Suit.diamond),
+        const Card(Rank.r7, Suit.spade),
       ])!;
       expect(parser.canBeat(bomb, straight), isTrue);
       expect(parser.canBeat(straight, bomb), isFalse);
