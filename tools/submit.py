@@ -44,7 +44,14 @@ def get_sha(path):
     if code != 0:
         return None
 
-    # 响应可能是 [ {type:text, text:"..."} ] 形式
+    # 响应形如：
+    # [{"type":"text","text":"successfully downloaded text file (SHA: abc123...)"}, ...]
+    # SHA 只出现在这段文本里，用正则提取最可靠。
+    import re
+    m = re.search(r"\(SHA:\s*([0-9a-f]{7,40})\)", stdout)
+    if m:
+        return m.group(1)
+
     try:
         obj = json.loads(stdout)
     except Exception:
