@@ -98,6 +98,13 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "4.1.2"
+  lan_core:
+    dependency: "direct main"
+    description:
+      path: "../../packages/lan_core"
+      relative: true
+    source: path
+    version: "0.1.0"
   leak_tracker:
     dependency: transitive
     description:
@@ -178,6 +185,13 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "1.9.1"
+  player_profile:
+    dependency: "direct main"
+    description:
+      path: "../../packages/player_profile"
+      relative: true
+    source: path
+    version: "0.1.0"
   provider:
     dependency: "direct main"
     description:
