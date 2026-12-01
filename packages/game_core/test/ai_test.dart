@@ -125,8 +125,8 @@ void main() {
     test('AI 出牌始终合法', () {
       final rng = Random(777);
       const trump = TrumpContext(trumpSuit: Suit.heart);
-      final parser = SanDaHaComboParser(trump);
-      final checker = SanDaHaFollowChecker(trump);
+      const parser = SanDaHaComboParser(trump);
+      const checker = SanDaHaFollowChecker(trump);
       final ai = SanDaHaAi.withTrump(() => trump,
           difficulty: SanDaHaAiDifficulty.hard);
 
