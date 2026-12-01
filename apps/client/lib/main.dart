@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'core/game_types.dart';
 import 'pages/lobby_page.dart';
-import 'pages/table_page.dart';
 import 'theme/app_theme.dart';
 
 void main() {
