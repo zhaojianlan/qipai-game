@@ -51,6 +51,9 @@ apps/client/ohos/**/build/
 # 跑 python tools/restore_binaries.py 可还原降采样版。
 docs/ui/*.png
 
+# 早期一轮的中间产物（只含 4 张旧快照，已被 docs/ui/ 取代）
+docs/ui_opt/
+
 # 系统
 .DS_Store
 Thumbs.db
