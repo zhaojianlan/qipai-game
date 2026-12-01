@@ -32,15 +32,15 @@ assets/art_b64/       AI 生成的 UI 美术（base64 存储）
 | 规则引擎（斗地主 + 三打哈 + AI） | ✅ | 62 个单测全绿 |
 | 端到端联机（3 客户端） | ✅ | 13 项检查全通过 |
 | 客户端 UI（大厅/牌桌/牌面） | ✅ | 6 个 widget 测试全绿 |
-| Android APK | ✅ | release 49.5MB，可安装运行 |
+| Android APK | ✅ | release 43.9MB（arm64 + armeabi-v7a + x86_64），可安装运行 |
 | 鸿蒙 HAP | ✅ | debug 97.6MB / release 22.2MB，免签名（签名需华为开发者账号） |
 
 ### 构建产物
 
 ```
-apps/client/build/app/outputs/flutter-apk/app-release.apk   (49.5MB)
-dist/qipai-release-unsigned.hap                                (22.2MB)
-dist/qipai-debug-unsigned.hap                                 (97.6MB)
+dist/qipai-release.apk                                 (43.9MB)
+dist/qipai-release-unsigned.hap                        (22.2MB)
+dist/qipai-debug-unsigned.hap                         (97.6MB)
 ```
 
 ### 鸿蒙构建（一次性环境准备）
