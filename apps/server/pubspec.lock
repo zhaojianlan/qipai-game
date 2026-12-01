@@ -223,6 +223,13 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "1.9.1"
+  player_profile:
+    dependency: transitive
+    description:
+      path: "../../packages/player_profile"
+      relative: true
+    source: path
+    version: "0.1.0"
   pool:
     dependency: transitive
     description:

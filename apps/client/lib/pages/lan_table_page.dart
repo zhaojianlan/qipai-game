@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:lan_core/lan_core.dart';
+import 'package:player_profile/player_profile.dart';
 
 import '../core/game_types.dart';
 import '../core/profile_scope.dart';
@@ -9,6 +10,7 @@ import '../net/game_client.dart';
 import '../theme/app_theme.dart';
 import '../widgets/hand_row.dart';
 import '../widgets/playing_card.dart';
+import '../widgets/settlement_panel.dart';
 
 /// 局域网对局牌桌（**服务端权威**）。
 ///
@@ -61,6 +63,9 @@ class _LanTablePageState extends State<LanTablePage> {
   /// 结算时已经发过奖励（防止重复发）。
   bool _rewarded = false;
 
+  /// 本局结算明细（结算弹窗与结算页都用它）。
+  MatchSettlement? _settlement;
+
   @override
   void initState() {
     super.initState();
@@ -86,6 +91,11 @@ class _LanTablePageState extends State<LanTablePage> {
       case LanProtocol.gameState:
         _applyState(msg.data);
         break;
+      case LanProtocol.roomState:
+        // 收到房间状态 = 已经进房 → 上报一次余额。
+        // 房主端靠它算这一局「谁输了要付多少局注」，不上报就按 0 算。
+        _reportWallet();
+        break;
       case LanProtocol.gameError:
         setState(() {
           _notice = msg.data['message']?.toString() ?? '操作失败';
@@ -93,6 +103,11 @@ class _LanTablePageState extends State<LanTablePage> {
         });
         break;
     }
+  }
+
+  /// 上报自己的游戏币余额给房主。
+  void _reportWallet() {
+    widget.client.reportWallet(ProfileScope.instance.profile.wallet.coins);
   }
 
   void _applyState(Map<String, dynamic> data) {
@@ -108,7 +123,7 @@ class _LanTablePageState extends State<LanTablePage> {
     _maybeReward(data);
   }
 
-  /// 牌局结束 → 按胜负发金币 / 积分 / 段位分（只发一次）。
+  /// 牌局结束 → 按胜负结算并弹出明细（只结算一次）。
   void _maybeReward(Map<String, dynamic> data) {
     if (_rewarded) return;
     if (data['phase'] != 'finished') return;
@@ -119,7 +134,43 @@ class _LanTablePageState extends State<LanTablePage> {
     final myId = widget.client.userId;
     final won = results[myId] == true;
     _rewarded = true;
-    ProfileScope.instance.applyMatchResult(won);
+    _applyReward(won: won, settlement: settlement);
+  }
+
+  /// 按房主端下发的经济明细结算本局。
+  ///
+  /// **局注不能自己算**：客户端不知道别人的余额，「谁输了要付多少」只能由
+  /// 房主端算好后随结算一起下发。
+  Future<void> _applyReward({
+    required bool won,
+    required Map<String, dynamic> settlement,
+  }) async {
+    final collected = _collectedStake(settlement);
+    final playerCount = _seats.isEmpty ? widget.kind.playerCount : _seats.length;
+    final result = await ProfileScope.instance.applyLanMatchResult(
+      won: won,
+      collectedStake: collected,
+      playerCount: playerCount,
+    );
+    if (!mounted) return;
+    setState(() => _settlement = result);
+    // 余额变了 → 再报一次（下一局要按新余额算局注）。
+    _reportWallet();
+    await showSettlementDialog(context, result);
+  }
+
+  /// 从结算数据里取「自己收走的局注」。
+  ///
+  /// **为什么不能直接按 `Map<String, dynamic>` 取**：协议数据经过 JSON 编解码后
+  /// 实际是 `Map`，强转容易在运行时炸掉，所以按 `Map` 逐层取。
+  int _collectedStake(Map<String, dynamic> settlement) {
+    final myId = widget.client.userId;
+    if (myId == null) return 0;
+    final economy = settlement['economy'];
+    if (economy is! Map) return 0;
+    final mine = economy[myId];
+    if (mine is! Map) return 0;
+    return (mine['stakeCollected'] as num?)?.toInt() ?? 0;
   }
 
   // ---------------- 状态读取 ----------------
@@ -908,61 +959,100 @@ class _LanTablePageState extends State<LanTablePage> {
                 color: AppTheme.goldDim.withValues(alpha: 0.7),
               ),
             ),
-            child: Row(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  won ? Icons.emoji_events : Icons.info_outline,
-                  size: 30,
-                  color: won ? AppTheme.goldLight : AppTheme.textSecondary,
+                Row(
+                  children: [
+                    Icon(
+                      won ? Icons.emoji_events : Icons.info_outline,
+                      size: 30,
+                      color: won
+                          ? AppTheme.goldLight
+                          : AppTheme.textSecondary,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            won ? '赢了！' : '输了',
+                            style: AppTheme.font(
+                              const TextStyle(
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                                color: AppTheme.goldLight,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            winnerId.isEmpty
+                                ? '本局结束'
+                                : '获胜者 ${_nameOf(winnerId)}',
+                            style: AppTheme.font(
+                              TextStyle(
+                                fontSize: 11,
+                                color: AppTheme.textSecondary.withValues(
+                                  alpha: 0.8,
+                                ),
+                              ),
+                            ),
+                          ),
+                          Text(
+                            '奖励已发放到钱包（${ProfileScope.instance.profile.wallet.coins} 币 / '
+                            '${ProfileScope.instance.profile.wallet.points} 分）',
+                            style: AppTheme.font(
+                              TextStyle(
+                                fontSize: 10,
+                                color: AppTheme.textSecondary.withValues(
+                                  alpha: 0.7,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // **必须套 SizedBox**：primaryButtonStyle 的
+                    // minimumSize 是 Size.fromHeight（宽度无限），
+                    // 直接放在 Row 里会触发「infinite width」断言。
+                    SizedBox(
+                      width: 124,
+                      child: FilledButton.icon(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.check, size: 17),
+                        label: const Text('返回房间'),
+                        style: AppTheme.primaryButtonStyle(
+                          height: 42,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        won ? '赢了！' : '输了',
-                        style: AppTheme.font(
-                          const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
-                            color: AppTheme.goldLight,
-                          ),
-                        ),
+                // 结算摘要：**完整明细在结算弹窗里**。
+                // 横屏只有 360 逻辑像素高，结算页塞不下整张明细表，
+                // 这里只留一行摘要，弹窗关掉后玩家仍能看到关键数字。
+                if (_settlement != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    '${_settlement!.summary} · '
+                    '净 ${_settlement!.coinDelta >= 0 ? '+' : ''}'
+                    '${_settlement!.coinDelta} 币 · '
+                    '+${_settlement!.points} 积分 · '
+                    '+${_settlement!.scoreDelta} 段位分',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTheme.font(
+                      TextStyle(
+                        fontSize: 11,
+                        color: AppTheme.goldLight.withValues(alpha: 0.95),
                       ),
-                      Text(
-                        winnerId.isEmpty ? '本局结束' : '获胜者 ${_nameOf(winnerId)}',
-                        style: AppTheme.font(
-                          TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.textSecondary.withValues(
-                              alpha: 0.8,
-                            ),
-                          ),
-                        ),
-                      ),
-                      Text(
-                        '奖励已发放到钱包（${ProfileScope.instance.profile.wallet.coins} 币 / '
-                        '${ProfileScope.instance.profile.wallet.points} 分）',
-                        style: AppTheme.font(
-                          TextStyle(
-                            fontSize: 10,
-                            color: AppTheme.textSecondary.withValues(
-                              alpha: 0.7,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
+                    ),
                   ),
-                ),
-                FilledButton.icon(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  icon: const Icon(Icons.check, size: 17),
-                  label: const Text('返回房间'),
-                  style: AppTheme.primaryButtonStyle(height: 42, fontSize: 14),
-                ),
+                ],
               ],
             ),
           ),

@@ -99,6 +99,28 @@ Future<void> _snap(
   );
 }
 
+/// 等待某个弹窗出现（最多等约 3 秒）。
+///
+/// **为什么要等**：结算 / 签到里都有一步「写档」是真实文件 I/O，
+/// 在 widget test 的 fake async 里它不会自己完成 —— 必须把真实事件循环
+/// 放出来跑，再 pump 一次让界面跟上。
+Future<void> _waitForDialog(WidgetTester tester, String title) async {
+  for (var i = 0; i < 12; i++) {
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 250)),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 250));
+    if (find.text(title).evaluate().isNotEmpty) {
+      // 弹窗入场动画（淡入 + 缩放）走的是 fake clock，要把它推完，
+      // 否则快照会拍到半透明的弹窗。
+      await tester.pump(const Duration(milliseconds: 400));
+      return;
+    }
+  }
+  fail('弹窗「$title」没有出现');
+}
+
 void main() {
   setUpAll(() async {
     await loadTestFonts();
@@ -400,6 +422,90 @@ void main() {
     await tester.pump();
     await _settleWithAssets(tester);
     await _snap(tester, const ValueKey('titles'), 'titles.png');
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('每日签到面板快照', (WidgetTester tester) async {
+    setPhone(tester);
+    // 造一个「已连签 3 天、今天还没领」的档案 —— 面板里才有中段阶梯可看，
+    // 第 1~3 天是已领、第 4 天是今天。
+    final original = ProfileScope.instance.profile;
+    final p = PlayerProfile(userId: 'u_host', displayName: '本地玩家', score: 940);
+    p.wallet.coins = 1260;
+    p.wallet.points = 85;
+    p.dailyStreak = 3;
+    p.lastDailyClaimDate = PlayerProfile.dateKey(
+      DateTime.now().subtract(const Duration(days: 1)),
+    );
+    ProfileScope.instance.replace(p);
+    addTearDown(() => ProfileScope.instance.replace(original));
+
+    await tester.pumpWidget(
+      // **RepaintBoundary 必须包在 MaterialApp 外面**：签到面板是
+      // Navigator overlay 里的弹窗，包在 home 里的话快照拍不到它。
+      RepaintBoundary(
+        key: const ValueKey('dailyLogin'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: _themeWithFonts(),
+          home: const LobbyPage(),
+        ),
+      ),
+    );
+    await tester.pump();
+    await _settleWithAssets(tester);
+
+    await tester.tap(find.byKey(const ValueKey('dailyLoginEntry')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await _settleWithAssets(tester);
+    await _snap(tester, const ValueKey('dailyLogin'), 'daily_login.png');
+  }, timeout: const Timeout(Duration(minutes: 3)));
+
+  testWidgets('结算明细面板快照', (WidgetTester tester) async {
+    setPhone(tester);
+    // 造一个「连胜 2 场、系统池有 60 币」的档案 ——
+    // 这局赢下来会同时触发 3 连胜奖励与系统池返还，明细面板才有看头。
+    final original = ProfileScope.instance.profile;
+    final p = PlayerProfile(userId: 'u_host', displayName: '本地玩家', score: 940);
+    p.wallet.coins = 1260;
+    p.wallet.points = 85;
+    p.winStreak = 2;
+    p.systemPool = 60;
+    ProfileScope.instance.replace(p);
+    addTearDown(() => ProfileScope.instance.replace(original));
+
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: const ValueKey('settlement'),
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: _themeWithFonts(),
+          home: const TablePage(kind: GameKind.douDiZhu),
+        ),
+      ),
+    );
+    await tester.pump();
+    await _settleWithAssets(tester);
+
+    // 本地演示牌桌的胜负判定是「把手牌出完」—— 选满 17 张打出去即通关。
+    final cards = find.byType(PlayingCardWidget);
+    expect(cards, findsNWidgets(17));
+    for (var i = 0; i < 17; i++) {
+      final target = cards.at(i);
+      // 牌是水平直排且互相叠压，只有左上角是露出来的可点区域。
+      final origin = tester.getTopLeft(target);
+      await tester.tapAt(origin + const Offset(10, 14));
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    expect(find.text('已选 17 张'), findsOneWidget);
+
+    await tester.tap(find.text('出牌'));
+    await tester.pump();
+    // 结算里有一步「写档」是**真实文件 I/O**：在 widget test 的 fake async 里
+    // 它要靠真实事件循环才跑得完，所以循环给时间 + pump，直到结算弹窗出现。
+    await _waitForDialog(tester, '本局获胜');
+    await _settleWithAssets(tester);
+    await _snap(tester, const ValueKey('settlement'), 'settlement.png');
   }, timeout: const Timeout(Duration(minutes: 3)));
 }
 

@@ -4,6 +4,7 @@ import 'package:player_profile/player_profile.dart';
 import '../core/game_types.dart';
 import '../core/profile_scope.dart';
 import '../theme/app_theme.dart';
+import '../widgets/daily_login_panel.dart';
 import '../widgets/playing_card.dart';
 import 'lan_room_page.dart';
 import 'shop_page.dart';
@@ -222,6 +223,16 @@ class _Header extends StatelessWidget {
                     child: _TitleChip(tier: p.currentTitle),
                   ),
                   const SizedBox(width: 10),
+                  // 每日签到入口（和钱包 / 称号排在一起）
+                  GestureDetector(
+                    key: const ValueKey('dailyLoginEntry'),
+                    onTap: () => showDailyLoginPanel(context),
+                    child: _DailyChip(
+                      streak: p.dailyStreak,
+                      canClaim: p.canClaimDaily,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
                   // 玩家头像 → 商城（买服装 / 换角色）
                   GestureDetector(
                     onTap: () => _openShop(context),
@@ -308,6 +319,74 @@ class _TitleChip extends StatelessWidget {
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 color: AppTheme.goldLight,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 每日签到入口（大厅顶栏）。
+///
+/// 显示「连续签到 N 天」+ 当前状态：可领时高亮，已领时置灰写「已签到」。
+class _DailyChip extends StatelessWidget {
+  const _DailyChip({required this.streak, required this.canClaim});
+
+  /// 当前连续签到天数（真实值，可能超过 7 —— 7 天一轮循环）。
+  final int streak;
+
+  /// 今天是否还没领。
+  final bool canClaim;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = canClaim ? AppTheme.gold : AppTheme.goldDim;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      decoration: BoxDecoration(
+        color: canClaim
+            ? AppTheme.gold.withValues(alpha: 0.16)
+            : AppTheme.bgDeep.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(AppTheme.radiusSm),
+        border: Border.all(color: accent.withValues(alpha: 0.85), width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.card_giftcard,
+            size: 13,
+            color: canClaim ? AppTheme.goldLight : AppTheme.goldDim,
+          ),
+          const SizedBox(width: 4),
+          Text(
+            '连续签到 $streak 天',
+            style: AppTheme.font(
+              TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: canClaim ? AppTheme.goldLight : AppTheme.textSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(width: 5),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 1),
+            decoration: BoxDecoration(
+              color: accent.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: accent.withValues(alpha: 0.8)),
+            ),
+            child: Text(
+              canClaim ? '可领取' : '已签到',
+              style: AppTheme.font(
+                TextStyle(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w700,
+                  color: canClaim ? AppTheme.goldLight : AppTheme.textSecondary,
+                ),
               ),
             ),
           ),

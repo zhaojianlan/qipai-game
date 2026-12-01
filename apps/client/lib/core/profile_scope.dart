@@ -75,6 +75,45 @@ class ProfileScope extends ChangeNotifier {
     await save();
   }
 
+  /// 结算一局人机对战，返回结算明细供 UI 展示。
+  ///
+  /// [playerCount] 决定标准局注（斗地主 3 人 / 三打哈 4 人），必须按
+  /// **实际玩法**传，否则局注会跟对不上。
+  Future<MatchSettlement> applyAiMatchResult({
+    required bool won,
+    required int playerCount,
+  }) async {
+    final settlement =
+        _profile.applyAiMatch(won: won, playerCount: playerCount);
+    notifyListeners();
+    await save();
+    return settlement;
+  }
+
+  /// 结算一局局域网对战。collectedStake 由房主端下发（客户端不知道别人余额）。
+  Future<MatchSettlement> applyLanMatchResult({
+    required bool won,
+    required int collectedStake,
+    required int playerCount,
+  }) async {
+    final settlement = _profile.applyLanMatch(
+      won: won,
+      collectedStake: collectedStake,
+      playerCount: playerCount,
+    );
+    notifyListeners();
+    await save();
+    return settlement;
+  }
+
+  /// 领取今日每日奖励；今天已领过返回 null。
+  Future<DailyLoginReward?> claimDailyReward() async {
+    final reward = _profile.claimDailyReward();
+    notifyListeners();
+    await save();
+    return reward;
+  }
+
   /// 商品购买 / 装备后调用：刷新界面并存档。
   Future<void> commit() async {
     notifyListeners();

@@ -167,6 +167,9 @@ class GameClient {
     {'trumpSuit': trumpSuit ?? -1, 'keepBottom': keepBottom},
   );
 
+  /// 上报自己的游戏币余额（房主端用它算跨端局注转移）。
+  void reportWallet(int coins) => send(LanProtocol.walletReport, {'coins': coins});
+
   /// 断开连接。
   Future<void> disconnect() async {
     await _sub?.cancel();

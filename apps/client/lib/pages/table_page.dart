@@ -8,6 +8,7 @@ import '../core/profile_scope.dart';
 import '../theme/app_theme.dart';
 import '../widgets/hand_row.dart';
 import '../widgets/playing_card.dart';
+import '../widgets/settlement_panel.dart';
 
 /// 牌桌页面（斗地主 / 三打哈共用布局，按人数自适应）。
 ///
@@ -57,6 +58,15 @@ class _TablePageState extends State<TablePage> {
   /// 本地人机牌桌是**演示牌桌**（没有完整对局流程），
   /// 所以胜负判定就是「把手牌出完」—— 出完即算赢，发放金币 / 积分。
   bool _won = false;
+
+  /// 本局是否已经结束（打完或认输）。
+  bool _finished = false;
+
+  /// 本局是否已经结算过（防止重复发钱）。
+  bool _settled = false;
+
+  /// 本局结算明细（结算弹窗与横幅都用它，不另外存一份数字）。
+  MatchSettlement? _settlement;
 
   @override
   void initState() {
@@ -181,12 +191,43 @@ class _TablePageState extends State<TablePage> {
       _selected.clear();
       _hintMode = false;
       _multiplier = _multiplier * 2;
-      if (_hand.isEmpty) _won = true;
+      if (_hand.isEmpty) {
+        _won = true;
+        _finished = true;
+      }
     });
-    // **打完一局就结算**：发金币 / 积分 / 段位分，并落盘。
-    if (_won) {
-      ProfileScope.instance.applyMatchResult(true);
-    }
+    // 一局结束就结算：**无论胜负都算** —— 赢了拿系统奖励，输了照样扣局注。
+    if (_finished) _settleMatch();
+  }
+
+  /// 认输：直接结束本局，按**失败**结算（扣局注、给少量积分）。
+  ///
+  /// **为什么本地演示牌桌也要有这条路径**：经济系统里"输"和"赢"是两套
+  /// 完全不同的结算（输要真扣币），没有出口的话这条分支永远走不到，
+  /// 玩家也就看不到"输了会怎样"。
+  Future<void> _forfeit() async {
+    if (_finished) return;
+    setState(() {
+      _won = false;
+      _finished = true;
+    });
+    await _settleMatch();
+  }
+
+  /// 结算本局并弹出明细。
+  ///
+  /// 局注按**实际玩法的人数**取（斗地主 3 人 / 三打哈 4 人），
+  /// 不写死 —— 写死会让两种玩法的局注对不上。
+  Future<void> _settleMatch() async {
+    if (_settled) return;
+    _settled = true;
+    final settlement = await ProfileScope.instance.applyAiMatchResult(
+      won: _won,
+      playerCount: widget.kind.playerCount,
+    );
+    if (!mounted) return;
+    setState(() => _settlement = settlement);
+    await showSettlementDialog(context, settlement);
   }
 
   @override
@@ -221,6 +262,8 @@ class _TablePageState extends State<TablePage> {
                       kind: widget.kind,
                       baseScore: _baseScore,
                       multiplier: _multiplier,
+                      canForfeit: !_finished,
+                      onForfeit: _forfeit,
                     ),
                     Expanded(
                       child: Row(
@@ -281,20 +324,20 @@ class _TablePageState extends State<TablePage> {
                       ),
                     ),
                     _BottomBar(
-                      phase: _won
-                          ? '已通关'
+                      phase: _finished
+                          ? (_won ? '已通关' : '已结束')
                           : (_lastPlayed.isEmpty ? '出牌中' : '跟牌'),
                       kind: widget.kind,
                       handCount: _hand.length,
-                      canPlay: _selected.isNotEmpty && !_won,
-                      onHint: _won ? () {} : _showHint,
-                      onClear: _won ? () {} : _clearSelection,
+                      canPlay: _selected.isNotEmpty && !_finished,
+                      onHint: _finished ? () {} : _showHint,
+                      onClear: _finished ? () {} : _clearSelection,
                       onPlay: _playCards,
                     ),
                   ],
                 ),
-                // 通关横幅（覆盖在牌桌之上）
-                if (_won) _winBanner(),
+                // 结算横幅（覆盖在牌桌之上）
+                if (_finished) _resultBanner(),
               ],
             ),
           ),
@@ -303,9 +346,13 @@ class _TablePageState extends State<TablePage> {
     );
   }
 
-  /// 通关横幅：显示奖励与当前段位。
-  Widget _winBanner() {
+  /// 结算横幅：显示本局结果与真实奖励明细。
+  ///
+  /// **数值全部来自 [MatchSettlement]** —— 早期版本这里写死了旧的
+  /// 「+50 币 / +30 积分」常量，跟实际结算对不上，是错的。
+  Widget _resultBanner() {
     final p = ProfileScope.instance.profile;
+    final s = _settlement;
     return Positioned.fill(
       child: Container(
         color: AppTheme.bgDeep.withValues(alpha: 0.72),
@@ -326,14 +373,14 @@ class _TablePageState extends State<TablePage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Icon(
-                Icons.emoji_events,
+              Icon(
+                _won ? Icons.emoji_events : Icons.info_outline,
                 size: 34,
-                color: AppTheme.goldLight,
+                color: _won ? AppTheme.goldLight : AppTheme.textSecondary,
               ),
               const SizedBox(height: 8),
               Text(
-                '通关！',
+                _won ? '通关！' : '本局结束',
                 style: AppTheme.font(
                   const TextStyle(
                     fontSize: 22,
@@ -345,8 +392,10 @@ class _TablePageState extends State<TablePage> {
               ),
               const SizedBox(height: 6),
               Text(
-                '本局奖励 +${MatchReward.winCoins} 币 / +${MatchReward.winPoints} 积分'
-                ' · 当前 ${p.currentTitle.name} · ${p.score} 分',
+                s == null
+                    ? '当前 ${p.currentTitle.name} · ${p.score} 分'
+                    : '${s.summary} · +${s.points} 积分 · +${s.scoreDelta} 段位分'
+                        ' · 当前 ${p.currentTitle.name} · ${p.score} 分',
                 style: AppTheme.font(
                   TextStyle(
                     fontSize: 12,
@@ -383,11 +432,19 @@ class _TopBar extends StatelessWidget {
     required this.kind,
     required this.baseScore,
     required this.multiplier,
+    required this.canForfeit,
+    required this.onForfeit,
   });
 
   final GameKind kind;
   final int baseScore;
   final int multiplier;
+
+  /// 是否还能认输（本局未结束时）。
+  final bool canForfeit;
+
+  /// 认输回调（认输后立刻按失败结算）。
+  final Future<void> Function() onForfeit;
 
   @override
   Widget build(BuildContext context) {
@@ -429,6 +486,24 @@ class _TopBar extends StatelessWidget {
           _ScorePill(label: '底分', value: '$baseScore'),
           const SizedBox(width: 6),
           _ScorePill(label: '倍数', value: '×$multiplier'),
+          const SizedBox(width: 8),
+          // 认输：给本地演示牌桌一个「输了」的入口，
+          // 否则失败结算这条分支在单机玩法里永远走不到。
+          SizedBox(
+            width: 84,
+            height: 32,
+            child: OutlinedButton.icon(
+              onPressed: canForfeit ? onForfeit : null,
+              icon: const Icon(Icons.flag_outlined, size: 13),
+              label: const Text('认输'),
+              style: AppTheme.secondaryButtonStyle(height: 32, fontSize: 12)
+                  .copyWith(
+                    padding: const WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(horizontal: 6),
+                    ),
+                  ),
+            ),
+          ),
           IconButton(
             onPressed: () {},
             icon: const Icon(
