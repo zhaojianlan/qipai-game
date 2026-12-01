@@ -622,7 +622,7 @@ widget test 的 fake async 不会泵动它 → 永远不返回 → 3 分钟 `Tim
 
 ---
 
-## 附三：当前实现状态
+## 附三：当前实现状态（2026-12-02 更新）
 
 | 模块 | 状态 | 验证方式 |
 |---|---|---|
@@ -633,11 +633,129 @@ widget test 的 fake async 不会泵动它 → 永远不返回 → 3 分钟 `Tim
 | AI（三档难度） | ✅ 完成 | 200 局随机对局属性测试 |
 | 斗地主引擎 | ✅ 完成 | 叫地主/出牌/pass/结算 |
 | 三打哈引擎 | ✅ 完成 | 叫分/亮主/抠底/出牌/计分 |
-| 服务端 | ✅ 完成 | e2e 13 项检查全通过 |
-| 客户端大厅/牌桌 | ✅ 完成 | `flutter analyze` 0 error，客户端测试 38/38 |
+| 服务端（公网） | ✅ 完成 | e2e 13 项检查全通过 |
+| 客户端大厅/牌桌 | ✅ 完成 | `flutter analyze` 0 error，客户端测试 51/51 |
 | 牌面矢量绘制 | ✅ 完成 | 花色不依赖字体，像素级测试守住花柄 |
-| 扇形手牌布局 | ✅ 完成 | 几何单测守住"不溢出 + 点数完整露出" |
-| UI 真实渲染快照 | ✅ 完成 | `test/ui_snapshot_test.dart` 出 `docs/ui/*.png` |
-| Android APK | ✅ 完成 | release（3 架构，含压缩版美术） |
+| **横屏锁定 + 水平直排手牌** | ✅ 完成 | 几何单测守住"不溢出 + 点数完整露出"；快照 2340×1080 |
+| `lan_core` 局域网核心 | ✅ 完成 | 41/41 单测（含 3 条**真起服务的端到端**） |
+| 局域网房间大厅 | ✅ 完成 | 房主建房 / 搜房间 / 加房 / 设为电脑玩家 |
+| 局域网对局（服务端权威） | ✅ 完成 | 发牌 / 叫牌 / 出牌裁决 / 电脑玩家自动出牌 |
+| 局域网对局客户端牌桌 | ✅ 完成 | 服务端状态驱动的 `LanTablePage` |
+| `player_profile` 档案包 | ✅ 完成 | 57/57 单测（钱包 / 购买 / 装备 / 头衔 / 持久化） |
+| 商城页 | ✅ 完成 | 8 服装 + 4 角色，分页 + 真实购买/装备 |
+| 头衔页 | ✅ 完成 | 王者荣耀式 8 档阶梯，分页 + 进度条 |
+| UI 真实渲染快照 | ✅ 完成 | `test/ui_snapshot_test.dart` 出 `docs/ui/*.png`（9 张） |
+| Android APK | ✅ 完成 | release |
 | 鸿蒙 HAP | ✅ 完成 | debug / release，`flutter build hap` exit=0 |
 | 鸿蒙真机安装 | ⏳ 待签名 | 需要开发者账号生成 `.p7b` 设备证书（见 §8.6） |
+| **真机两机联机** | ⏳ 未验证 | 协议与逻辑已通，但**没有两台真机跑过一整局** |
+
+---
+
+## 附四：第三轮改造（2026-12-01 ~ 12-02）
+
+这一轮按你的要求做了四件事：横屏 + 直排手牌、局域网联机、
+商城 + 积分 + 头衔、人物素材方向稿。
+
+### 4.1 只做横屏 + 手牌水平直排
+
+- `main.dart` 用 `SystemChrome.setPreferredOrientations` 锁定 `landscapeLeft/landscapeRight`。
+- 手牌组件从 `fan_hand.dart`（扇形叠压）换成 `hand_row.dart`（**水平直排，不旋转、不弧线**）。
+- 牌桌手牌区**横跨全宽**（780 逻辑像素），17 张牌几乎完全展开，点数花色完整可见。
+- 旧的 `fan_hand.dart` 与 `fan_hand_test.dart` 已删除。
+
+**为什么不用扇形**：扇形靠旋转错开牌，竖屏 360 宽时每张只露 15px，
+点数随时被切掉半个；横屏 + 直排后横向有 600px+，牌可以几乎完全展开。
+
+### 4.2 局域网联机（房主的手机就是服务器）
+
+```
+packages/lan_core/            纯 Dart、零依赖（只用 dart:io）
+├── lib/src/lan_protocol.dart   协议常量 + 房间/座位数据结构
+├── lib/src/lan_room.dart       房间与座位管理（纯逻辑）
+├── lib/src/lan_host.dart       房主端：HttpServer + WebSocket + UDP 发现应答
+├── lib/src/lan_game_server.dart 牌局裁决：发牌 / 叫牌 / 出牌 / 电脑玩家
+└── lib/src/lan_discovery.dart  客户端：广播查询 + 单播查询
+```
+
+**关键设计**
+
+1. **房主的手机就是服务器** —— 房主 App 内置 WebSocket 服务，同网段的人连它。
+2. **UDP 用「客户端广播问、房主按来源地址单播回」**，不用「房主周期广播」——
+   安卓收广播要申请 multicast lock，部分机型 + 省电策略下收不到；**发**广播没这个限制。
+3. **全程零原生依赖** —— `HttpServer` + `WebSocketTransformer.upgrade` + `RawDatagramSocket`
+   全在 `dart:io` 里，这对「安卓 + 鸿蒙双端零原生代码」是硬要求。
+4. **兜底**：企业 WiFi / 访客网络会屏蔽 UDP 广播 → UI 上额外提供
+   「手动输入房主 IP」的单播查询入口。
+5. **协议常量只放 `packages/lan_core`** —— 客户端与服务端引用同一份定义，杜绝协议漂移。
+   （早期在 `apps/server/lib/protocol.dart` 里另抄了一份，已删除。）
+
+**服务端权威**：出牌合法性全部由 `lan_core` 用 `game_core` 判定，
+客户端只发「意图」。`stateFor(userId)` 只把**请求者自己**的手牌放进 `myHand`，
+别人的手牌绝不出现 —— 这一条由端到端测试守住。
+
+**房间发现**（UDP 单播应答）：房主收到查询后回
+`{q:'qipai_lan', v:1, id, name, kind, host, port, players, max}`。
+
+### 4.3 商城 + 积分 + 头衔
+
+新增纯 Dart 包 `packages/player_profile`（零 Flutter 依赖）：
+
+| 模型 | 说明 |
+|---|---|
+| `Wallet` | 游戏币 `coins` + 积分 `points`，两套独立数值，**永不为负** |
+| `ShopItem` / `ShopCatalog` | 8 件服装 + 4 位角色，含币价/积分价/稀有度 |
+| `TitleTier` / `TitleLadder` | 王者荣耀式 8 档：青铜 → 白银 → 黄金 → 铂金 → 钻石 → 星耀 → 荣耀王者 → 传说王者 |
+| `PlayerProfile` | 钱包 + 段位分 + 已购商品 + 当前装备 + 战绩 |
+| `ProfileStore` | 纯 `dart:io` 文件持久化（UTF-8 无 BOM） |
+
+**奖励规则**（写在 `MatchReward` 的注释里）：
+胜 +50 币 / +30 积分 / +20 段位分，负 +20 币 / +10 积分 / +5 段位分。
+
+客户端新增 `shop_page.dart`（分页商品网格）与 `title_page.dart`（分页段位阶梯），
+大厅顶栏的钱包与段位 chip 显示**真实数值**，点头像进商城、点头衔进头衔页。
+
+### 4.4 人物素材方向稿
+
+`assets/chars/drafts/` 下有 3 个方向的男女角色稿（AI 生成 + 透明抠图）：
+
+| 方向 | 风格 | 结论 |
+|---|---|---|
+| A | 国潮写实 | 质感好，但背景是宝蓝需抠图；头像小尺寸细节糊 |
+| **B** | **国潮二次元赛璐璐** | **推荐** —— 配色正好是翡翠绿 + 暗金，80px 圆头像男女都清晰，换装图层最易做 |
+| C | 扁平 Q 版 | 女可用；男构图失败（空画布），不可用 |
+
+**等你拍板**：确定用哪个方向后，批量生成角色 + 服装，并接进商城的 `assetPath`。
+
+### 4.5 本轮新增的坑
+
+#### 坑 20：`LanHost.dispose()` 在遍历时改表 → 服务没关掉 ⚠️ 致命
+
+关 WebSocket 会触发 `onDone` → `_removeClient` → 从 `_clients` 里删元素。
+直接遍历 `_clients.values` 会在遍历中改表 → `ConcurrentModificationError`，
+后面的 `_wsServer.close()` **执行不到** → 端口一直被占着，
+下一次建房会连到上一个（已销毁的）服务，表现为「房间已满」的诡异错误。
+
+修法：先 `toList()` 拷贝再关连接。
+
+#### 坑 21：`WebSocketTransformer.upgrade` 只接受 `HttpRequest`
+
+不是 `Socket`。所以必须用 `HttpServer.bind` + `WebSocketTransformer.isUpgradeRequest(request)`，
+`ServerSocket` 直连不行。
+
+#### 坑 22：`RawDatagramSocket.close()` 返回 void
+
+不是 `Future`，不能 `await`。
+
+#### 坑 23：横屏只有 360 逻辑像素高，固定布局必炸
+
+局域网搜索页的「创建房间」面板最初是固定高度 `Column`，
+横屏下溢出 55px。修法：表单区单独 `SingleChildScrollView`，
+主按钮固定在底部。**新增横屏页面一律先想高度预算。**
+
+#### 坑 24：数字变长会把 chip 撑破
+
+钱包从写死的 `0` 变成真实的 `1260` 之后，牌桌左栏横向溢出 0.65px。
+修法：数字用 `Flexible` + `TextOverflow.ellipsis`。
+
+---
