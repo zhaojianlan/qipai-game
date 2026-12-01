@@ -27,12 +27,7 @@ void main() {
     );
     // 花色路径以**原点**为中心，调用方负责 translate
     canvas.translate(w / 2, h / 2);
-    CardSuits.draw(
-      canvas,
-      Paint()..color = const Color(0xFF000000),
-      suit,
-      90,
-    );
+    CardSuits.draw(canvas, Paint()..color = const Color(0xFF000000), suit, 90);
     final picture = recorder.endRecording();
     final image = await picture.toImage(w.toInt(), h.toInt());
     final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
@@ -53,8 +48,7 @@ void main() {
     for (final suit in Suit.values) {
       final rows = await scanRows(suit);
       final total = rows.fold<int>(0, (a, b) => a + b);
-      expect(total, greaterThan(300),
-          reason: '$suit 花色几乎没画出来（暗像素 $total）');
+      expect(total, greaterThan(300), reason: '$suit 花色几乎没画出来（暗像素 $total）');
     }
   });
 
@@ -63,8 +57,11 @@ void main() {
     for (final suit in const [Suit.spade, Suit.club]) {
       final rows = await scanRows(suit);
       final bottom = rows.sublist(70, 100).fold<int>(0, (a, b) => a + b);
-      expect(bottom, greaterThan(5),
-          reason: '$suit 的花柄被 nonZero 填充规则挖空了（底部暗像素 $bottom）');
+      expect(
+        bottom,
+        greaterThan(5),
+        reason: '$suit 的花柄被 nonZero 填充规则挖空了（底部暗像素 $bottom）',
+      );
     }
   });
 
@@ -72,8 +69,7 @@ void main() {
     for (final suit in const [Suit.heart, Suit.diamond]) {
       final rows = await scanRows(suit);
       final bottom = rows.sublist(92, 100).fold<int>(0, (a, b) => a + b);
-      expect(bottom, lessThan(40),
-          reason: '$suit 底部不该有粗柄（暗像素 $bottom）');
+      expect(bottom, lessThan(40), reason: '$suit 底部不该有粗柄（暗像素 $bottom）');
     }
   });
 }
