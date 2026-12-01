@@ -29,27 +29,13 @@ const Map<String, List<String>> testFontPlan = {
     'flutter://material_fonts/roboto-medium.ttf',
     'C:\\Windows\\Fonts\\Noto Sans SC.ttf',
   ],
-  'sans-serif': [
-    'C:\\Windows\\Fonts\\Noto Sans SC.ttf',
-  ],
-  'Noto Sans CJK SC': [
-    'C:\\Windows\\Fonts\\Noto Sans SC.ttf',
-  ],
-  'Source Han Sans SC': [
-    'C:\\Windows\\Fonts\\Noto Sans SC.ttf',
-  ],
-  'PingFang SC': [
-    'C:\\Windows\\Fonts\\Noto Sans SC.ttf',
-  ],
-  'Microsoft YaHei': [
-    'C:\\Windows\\Fonts\\simhei.ttf',
-  ],
-  'HarmonyOS Sans SC': [
-    'C:\\Windows\\Fonts\\Noto Sans SC.ttf',
-  ],
-  'MaterialIcons': [
-    'flutter://material_fonts/materialicons-regular.otf',
-  ],
+  'sans-serif': ['C:\\Windows\\Fonts\\Noto Sans SC.ttf'],
+  'Noto Sans CJK SC': ['C:\\Windows\\Fonts\\Noto Sans SC.ttf'],
+  'Source Han Sans SC': ['C:\\Windows\\Fonts\\Noto Sans SC.ttf'],
+  'PingFang SC': ['C:\\Windows\\Fonts\\Noto Sans SC.ttf'],
+  'Microsoft YaHei': ['C:\\Windows\\Fonts\\simhei.ttf'],
+  'HarmonyOS Sans SC': ['C:\\Windows\\Fonts\\Noto Sans SC.ttf'],
+  'MaterialIcons': ['flutter://material_fonts/materialicons-regular.otf'],
 };
 
 String? _materialFontDir() {
