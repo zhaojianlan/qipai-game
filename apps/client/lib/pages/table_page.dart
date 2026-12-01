@@ -115,7 +115,6 @@ class _TablePageState extends State<TablePage> {
     }
 
     // 斗地主：枚举所有合法组合，取主点数最小、张数最少的
-    const parser = DouDiZhuComboParser();
     final best = _enumerateLegalCombos();
     if (best.isEmpty) return null;
     best.sort((a, b) {
