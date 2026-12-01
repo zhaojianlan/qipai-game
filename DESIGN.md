@@ -311,6 +311,10 @@ WebSocket + JSON（牌类游戏消息量小，JSON 足够；后续要性能再�
 3. **美术风格**：已出"国潮翡翠金"方向稿，是否认可？还是要换方向（如现代科技风 / 卡通写实）？
 4. **斗地主叫牌机制**：叫分制（0-3 分）还是抢地主（叫地主/不叫）？
 5. **联网服务部署**：先用本机/内网跑通，还是直接上服务器（你有 192.168.3.85 / 3.90 等生产机）？
+6. **鸿蒙真机签名**：HAP 已构建成功（debug 97.6MB / release 22.2MB），但 HarmonyOS 真机安装
+   需要 `.p7b` 设备证书，只能由开发者在 DevEco Studio 里勾选
+   `File → Project Structure → Signing Configs → Automatically generate signature`
+   （需要华为开发者账号 + 把这台手机登记进设备列表）。**能否配合签一次名？**
 
 ---
 
@@ -565,6 +569,7 @@ API 24 设备上根本不会走进 autofill；且本项目**没有任何输入�
 | 斗地主引擎 | ✅ 完成 | 叫地主/出牌/pass/结算 |
 | 三打哈引擎 | ✅ 完成 | 叫分/亮主/抠底/出牌/计分 |
 | 服务端 | ✅ 完成 | e2e 13 项检查全通过 |
-| 客户端大厅/牌桌 | ✅ 完成 | `flutter analyze` 0 error |
-| Android APK | 🔄 构建中 | — |
-| 鸿蒙 HAP | ⏳ 待 DevEco | 需人工装 OpenHarmony SDK |
+| 客户端大厅/牌桌 | ✅ 完成 | `flutter analyze` 0 error，widget 测试 6/6 |
+| Android APK | ✅ 完成 | release 49.52MB，SHA256 `EBA6EB2A...FFF5C` |
+| 鸿蒙 HAP | ✅ 完成 | debug 97.56MB / release 22.21MB，`flutter build hap` exit=0 |
+| 鸿蒙真机安装 | ⏳ 待签名 | 需要开发者账号生成 `.p7b` 设备证书（见 §8.6） |
