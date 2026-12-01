@@ -28,9 +28,17 @@ apps/client/android/key.properties
 *.jks
 *.keystore
 
-# 鸿蒙
-apps/client/ohos/
+# 鸿蒙（工程源码要入库，否则别人 clone 下来无法构建鸿蒙包；
+#       机器相关的中间产物由 apps/client/ohos/.gitignore 精确排除）
 apps/client/.hvigor/
+apps/client/ohos/node_modules/
+apps/client/ohos/oh_modules/
+apps/client/ohos/.hvigor/
+apps/client/ohos/local.properties
+apps/client/ohos/package.json
+apps/client/ohos/package-lock.json
+apps/client/ohos/entry/build/
+apps/client/ohos/**/build/
 *.hap
 
 # 构建产物
