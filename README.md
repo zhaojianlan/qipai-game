@@ -15,26 +15,52 @@
 ## 架构
 
 ```
-packages/game_core/   纯 Dart 规则引擎（零 Flutter 依赖）
-apps/client/          Flutter 客户端 → Android APK / 鸿蒙 HAP
-apps/server/          Dart WebSocket 服务端 → 权威裁决
-assets/art_b64/       AI 生成的 UI 美术（base64 存储）
+packages/game_core/        纯 Dart 规则引擎（零 Flutter 依赖）
+packages/lan_core/         纯 Dart 局域网核心（零依赖，只用 dart:io）
+packages/player_profile/   纯 Dart 玩家档案（钱包 / 商城 / 头衔，零 Flutter 依赖）
+apps/client/               Flutter 客户端 → Android APK / 鸿蒙 HAP
+apps/server/               Dart WebSocket 服务端 → 公网权威裁决
+assets/art_b64/            AI 生成的 UI 美术（base64 存储）
+assets/chars/drafts/       AI 生成的人物方向稿（3 个方向 × 男女）
 ```
 
 **关键设计**：客户端与服务端**共用同一份 `game_core`**，
 规则判定逻辑只写一遍，从根上杜绝「客户端能出、服务端判非法」这类 bug，
 同时堵死伪造牌型/伪造手牌的作弊路径。
 
+## 功能
+
+| 功能 | 说明 |
+|---|---|
+| **只做横屏** | 锁定 landscape，手牌**水平整齐直排**（不扇形），17 张几乎完全展开 |
+| 人机对战 | 本地演示牌桌（AI 出牌提示），打完一局结算金币 / 积分 |
+| **局域网联机** | 房主手机即服务器；同 WiFi / 热点下搜房加入；房主可把空位设为电脑玩家 |
+| **商城** | 游戏币 + 积分双货币；8 件服装 + 4 位角色，可购买、穿戴、换角色 |
+| **头衔** | 王者荣耀式 8 档段位（青铜 → 传说王者），按段位分自动晋升 |
+
+### 局域网联机怎么玩
+
+1. 同一 WiFi / 手机热点下，其中一人在大厅点「联网对战」→「创建房间」；
+2. 其他人在同一网络点「联网对战」，房间会出现在「附近的房间」里 → 点「加入」；
+3. 房主点任意座位可把它切换成**电脑玩家**（凑不齐人也能开局）；
+4. 房主点「开始游戏」→ 服务端发牌、裁决出牌，电脑玩家自动出牌。
+
+> 搜不到房间？部分企业 WiFi / 访客网络会屏蔽 UDP 广播 ——
+> 在搜索页底部**手动输入房主 IP**（如 `192.168.1.5`）用单播查询即可。
+
 ## 当前进度
 
 | 模块 | 状态 | 验证 |
 |---|---|---|
 | 规则引擎（斗地主 + 三打哈 + AI） | ✅ | 62 个单测全绿 |
-| 端到端联机（3 客户端） | ✅ | 13 项检查全通过 |
-| 客户端 UI（大厅/牌桌/牌面） | ✅ | 38 个测试全绿（含几何 + 像素级） |
-| UI 真实渲染快照 | ✅ | 4 张 1080×2340 PNG，跑一次测试即重新生成 |
-| Android APK | ✅ | release 44.0MB（arm64 + armeabi-v7a + x86_64），可安装运行 |
+| 局域网核心（房间 / 房主服务 / 牌局裁决） | ✅ | 41 个单测（含 3 条真起服务的端到端） |
+| 玩家档案（钱包 / 商城 / 头衔） | ✅ | 57 个单测全绿 |
+| 端到端联机（3 客户端，公网服务端） | ✅ | 13 项检查全通过 |
+| 客户端 UI（大厅/牌桌/局域网/商城/头衔） | ✅ | 51 个测试全绿（含几何 + 像素级） |
+| UI 真实渲染快照 | ✅ | 9 张 2340×1080 PNG，跑一次测试即重新生成 |
+| Android APK | ✅ | release |
 | 鸿蒙 HAP | ✅ | debug / release，免签名（签名需华为开发者账号） |
+| **真机两机联机** | ⏳ | 协议与逻辑已通，**还没在两台真机上跑过一整局** |
 
 ### 构建产物
 
@@ -47,11 +73,10 @@ dist/qipai-debug-unsigned.hap                         (debug HAP)
 ### UI 真实渲染快照
 
 设计与评审看的是**引擎实际画出来的东西**，不是文字描述。快照由 Flutter 真实
-渲染管线落成 PNG（1080×2340 @3x，等效 360×780 逻辑像素）：
+渲染管线落成 PNG（**横屏** 2340×1080 @3x，等效 780×360 逻辑像素）：
 
 ```bash
 cd apps/client && flutter test test/ui_snapshot_test.dart
-# 产物：docs/ui/lobby.png、table_doudizhu.png、table_doudizhu_selected.png、table_sandaha.png
 ```
 
 | 场景 | 文件 |
@@ -60,6 +85,11 @@ cd apps/client && flutter test test/ui_snapshot_test.dart
 | 斗地主牌桌 | `docs/ui/table_doudizhu.png` |
 | 斗地主选牌态 | `docs/ui/table_doudizhu_selected.png` |
 | 三打哈牌桌（4 人） | `docs/ui/table_sandaha.png` |
+| 局域网搜索页 | `docs/ui/lan_search.png` |
+| 局域网房间座位板 | `docs/ui/lan_room.png` |
+| 局域网对局牌桌 | `docs/ui/lan_table.png` |
+| 商城 | `docs/ui/shop.png` |
+| 头衔页 | `docs/ui/titles.png` |
 
 > 仓库里存的是 **600px 降采样版**（`assets/ui_b64/*.b64`，PNG 无法直连 GitHub
 > 文本接口），跑 `python tools/restore_binaries.py` 可还原。
@@ -109,6 +139,12 @@ tools\build_ohos_ascii.bat release
 # 规则引擎单测
 cd packages/game_core && dart test
 
+# 局域网核心（含真起服务的端到端）
+cd packages/lan_core && dart test
+
+# 玩家档案（钱包 / 商城 / 头衔）
+cd packages/player_profile && dart test
+
 # 客户端
 cd apps/client && flutter run
 
@@ -126,10 +162,17 @@ cd apps/client && flutter test
 
 | 测试 | 守住的东西 |
 |---|---|
-| `test/fan_hand_test.dart` | 扇形手牌**不溢出屏幕** + 每张牌**点数完整露出**（差 0.5px 就会把数字切掉半个） |
-| `test/card_suit_test.dart` | 四种花色的**像素级**断言：黑桃/梅花的花柄不能被 nonZero 填充规则挖空 |
-| `test/widget_test.dart` | 大厅入口、牌桌渲染、牌面数据正确性 |
-| `test/ui_snapshot_test.dart` | 出真实渲染 PNG（不是断言像素，是给人看的） |
+| `packages/game_core/test/` | 两款游戏的牌型识别、跟牌约束、AI 对局不变量 |
+| `packages/lan_core/test/lan_room_test.dart` | 房间 / 座位 / 电脑玩家切换的纯逻辑 |
+| `packages/lan_core/test/lan_game_server_test.dart` | 发牌 / 叫牌 / 非法出牌被拒 / **手牌不泄露** / 全电脑对局能跑完 |
+| `packages/lan_core/test/lan_host_e2e_test.dart` | **真起房主服务 + 真连 WebSocket**：建房→加入→设电脑→开局→叫地主→非法出牌被拒 |
+| `packages/player_profile/test/` | 钱包永不为负、余额不足不扣款、重复购买不重复扣、头衔阈值边界、JSON 与文件往返 |
+| `apps/client/test/hand_row_test.dart` | 水平直排手牌**不溢出屏幕** + 每张牌**点数完整露出**（差 0.5px 就会把数字切掉半个） |
+| `apps/client/test/card_suit_test.dart` | 四种花色的**像素级**断言：黑桃/梅花的花柄不能被 nonZero 填充规则挖空 |
+| `apps/client/test/shop_page_test.dart` | 商城：分类切换、分页、购买后余额变化 |
+| `apps/client/test/title_page_test.dart` | 头衔：当前档位、进度、分页 |
+| `apps/client/test/widget_test.dart` | 大厅入口、牌桌渲染、牌面数据正确性 |
+| `apps/client/test/ui_snapshot_test.dart` | 出真实渲染 PNG（不是断言像素，是给人看的） |
 
 ## 美术
 
@@ -156,3 +199,16 @@ AI 出图无法保证，且放大后模糊。
 **字体兜底链**在 `AppTheme.fontFamilyFallback`：Flutter 的 `Material(textStyle:)`
 会**整体替换** bodyMedium，按钮样式一旦自带 textStyle，字体族就丢了，
 中文会掉回不含汉字的默认字体。详见 DESIGN.md「附二·二」坑 15–19。
+
+### 人物素材（方向稿待拍板）
+
+`assets/chars/drafts/` 下是 AI 生成的 3 个方向稿（每个方向男女各一张，另有透明抠图版）：
+
+| 方向 | 风格 | 结论 |
+|---|---|---|
+| A | 国潮写实 | 质感好，但背景是宝蓝需抠图；小尺寸头像细节糊 |
+| **B** | **国潮二次元赛璐璐** | **推荐** —— 翡翠绿 + 暗金正好对上整体风格，80px 圆头像男女都清晰，换装图层最易做 |
+| C | 扁平 Q 版 | 女可用；男构图失败（空画布） |
+
+定了方向后批量生成角色 + 服装，接进商城的 `assetPath` 即可自动从
+程序化占位头像切换成真实立绘。
