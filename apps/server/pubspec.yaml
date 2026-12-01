@@ -1,0 +1,18 @@
+name: qipai_server
+description: 棋牌游戏服务端 — 房间、匹配、权威裁决（与客户端共用 game_core 规则引擎）。
+publish_to: none
+version: 0.1.0
+
+environment:
+  sdk: ">=3.5.0 <4.0.0"
+
+dependencies:
+  game_core:
+    path: ../../packages/game_core
+  shelf: ^1.4.1
+  shelf_web_socket: ^2.0.0
+  web_socket_channel: ^3.0.1
+
+dev_dependencies:
+  test: ^1.25.0
+  lints: ^4.0.0
