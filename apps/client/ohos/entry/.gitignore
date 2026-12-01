@@ -1,0 +1,9 @@
+/node_modules
+/oh_modules
+/.preview
+/build
+/.cxx
+/.test
+# 注意：GeneratedPluginRegistrant.ets 要入库。
+# 本项目零原生插件，flutter 工具的 addPluginsModules() 在 plugins 为空时直接返回，
+# 不会重新生成这个文件；不入库的话别人 clone 下来 ArkTS 编译会找不到它。
