@@ -119,10 +119,7 @@ class _CardBackImage extends StatelessWidget {
       height: height,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(width * 0.09),
-        border: Border.all(
-          color: AppTheme.goldLight,
-          width: width * 0.035,
-        ),
+        border: Border.all(color: AppTheme.goldLight, width: width * 0.035),
         image: const DecorationImage(
           image: AssetImage(AppTheme.cardBackAsset),
           fit: BoxFit.cover,
@@ -260,8 +257,13 @@ class _CardPainter extends CustomPainter {
     if (card.rank.isJoker) {
       _drawJoker(canvas, size, center, color);
     } else {
-      _drawSuit(canvas, center, card.suit,
-          size.width * CardFaceMetrics.centerPipScale, color);
+      _drawSuit(
+        canvas,
+        center,
+        card.suit,
+        size.width * CardFaceMetrics.centerPipScale,
+        color,
+      );
     }
 
     if (dimmed) {
@@ -272,8 +274,12 @@ class _CardPainter extends CustomPainter {
     }
   }
 
-  void _drawCorner(Canvas canvas, Size size, Color color,
-      {required bool alignTopLeft}) {
+  void _drawCorner(
+    Canvas canvas,
+    Size size,
+    Color color, {
+    required bool alignTopLeft,
+  }) {
     final tp = TextPainter(
       text: TextSpan(
         // 大小王在角上只画一个「王」：两个字的「大王」太宽，
@@ -345,8 +351,7 @@ class _CardPainter extends CustomPainter {
   /// 随时可能掉成豆腐块；矢量路径在任何设备、任何分辨率下都一致。
   ///
   /// [s] 是花色的**总高**（路径已归一化到 y ∈ [-0.5, 0.5]）。
-  static void drawSuitShape(
-      Canvas canvas, Paint paint, Suit suit, double s) {
+  static void drawSuitShape(Canvas canvas, Paint paint, Suit suit, double s) {
     switch (suit) {
       case Suit.heart:
         canvas.drawPath(_heartPath(s), paint);
@@ -368,7 +373,12 @@ class _CardPainter extends CustomPainter {
   }
 
   void _drawSuit(
-      Canvas canvas, Offset center, Suit suit, double size, Color color) {
+    Canvas canvas,
+    Offset center,
+    Suit suit,
+    double size,
+    Color color,
+  ) {
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.fill;
@@ -392,7 +402,14 @@ class _CardPainter extends CustomPainter {
     return Path()
       ..moveTo(0, 0.34 * s)
       ..cubicTo(-0.13 * s, 0.20 * s, -0.54 * s, 0.08 * s, -0.54 * s, -0.16 * s)
-      ..cubicTo(-0.54 * s, -0.38 * s, -0.38 * s, -0.50 * s, -0.22 * s, -0.46 * s)
+      ..cubicTo(
+        -0.54 * s,
+        -0.38 * s,
+        -0.38 * s,
+        -0.50 * s,
+        -0.22 * s,
+        -0.46 * s,
+      )
       ..cubicTo(-0.11 * s, -0.43 * s, -0.04 * s, -0.34 * s, 0, -0.26 * s)
       ..cubicTo(0.04 * s, -0.34 * s, 0.11 * s, -0.43 * s, 0.22 * s, -0.46 * s)
       ..cubicTo(0.38 * s, -0.50 * s, 0.54 * s, -0.38 * s, 0.54 * s, -0.16 * s)
@@ -425,12 +442,13 @@ class _CardPainter extends CustomPainter {
   /// 梅花主体：三罢圆。y ∈ [-0.5, 0.30]
   static Path _clubBody(double s) {
     return Path()
-      ..addOval(Rect.fromCircle(
-          center: Offset(0, -0.26 * s), radius: 0.24 * s))
-      ..addOval(Rect.fromCircle(
-          center: Offset(-0.24 * s, 0.06 * s), radius: 0.24 * s))
-      ..addOval(Rect.fromCircle(
-          center: Offset(0.24 * s, 0.06 * s), radius: 0.24 * s));
+      ..addOval(Rect.fromCircle(center: Offset(0, -0.26 * s), radius: 0.24 * s))
+      ..addOval(
+        Rect.fromCircle(center: Offset(-0.24 * s, 0.06 * s), radius: 0.24 * s),
+      )
+      ..addOval(
+        Rect.fromCircle(center: Offset(0.24 * s, 0.06 * s), radius: 0.24 * s),
+      );
   }
 
   /// 梅花花柄。y ∈ [0.10, 0.5]
