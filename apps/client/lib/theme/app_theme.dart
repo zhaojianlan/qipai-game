@@ -180,7 +180,7 @@ class AppTheme {
         }
         return gold;
       }),
-      foregroundColor: WidgetStatePropertyAll(onPrimary),
+      foregroundColor: const WidgetStatePropertyAll(onPrimary),
       shape: WidgetStatePropertyAll(
         RoundedRectangleBorder(borderRadius: BorderRadius.circular(radiusMd)),
       ),
@@ -205,8 +205,8 @@ class AppTheme {
           ),
         ),
       ),
-      backgroundColor: WidgetStatePropertyAll(Colors.transparent),
-      foregroundColor: WidgetStatePropertyAll(goldLight),
+      backgroundColor: const WidgetStatePropertyAll(Colors.transparent),
+      foregroundColor: const WidgetStatePropertyAll(goldLight),
       side: WidgetStatePropertyAll(
         BorderSide(color: goldDim.withValues(alpha: 0.9), width: 1.4),
       ),
