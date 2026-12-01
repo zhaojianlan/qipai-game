@@ -9,6 +9,8 @@ environment:
 dependencies:
   game_core:
     path: ../../packages/game_core
+  lan_core:
+    path: ../../packages/lan_core
   shelf: ^1.4.1
   shelf_web_socket: ^2.0.0
   web_socket_channel: ^3.0.1
