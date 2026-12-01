@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:player_profile/player_profile.dart';
 
@@ -59,8 +61,12 @@ class _TablePageState extends State<TablePage> {
   @override
   void initState() {
     super.initState();
+    // 演示牌桌用**固定 seed** 洗牌：截图（docs/ui/*.png）和 UI 快照测试要可复现，
+    // 否则每次跑出来的手牌都不一样，仓库里存的 base64 预览就对不上。
+    // 真对局（局域网 / 公网）仍然走未固定 seed 的随机洗牌。
     final deck = Deck.shuffled(
       widget.kind == GameKind.douDiZhu ? Deck.douDiZhu() : Deck.sanDaHa(),
+      random: Random(20261202),
     );
     final count = widget.kind == GameKind.douDiZhu ? 17 : 21;
     _hand = List<PlayingCard>.of(deck.sublist(0, count))..sort();
