@@ -31,7 +31,7 @@ SKIP_DIRS = {
 SKIP_FILES = {
     "local.properties", "package.json", "package-lock.json",
     "oh-package-lock.json5", "_args.json", "_verify_args.json",
-    "del_test.json",
+    "_gh_args.json", "del_test.json", "_fix_const.py",
 }
 
 # 文件后缀黑名单
