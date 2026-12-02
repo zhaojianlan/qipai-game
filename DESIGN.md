@@ -921,3 +921,112 @@ CI 工作流文件只能留在本地、由仓库所有者自己 push，
 `apps/server` 那边要等它自己接通结算后再同步。
 
 ---
+
+## 附二·三：鸿蒙调试（DevEco / 模拟器）阶段的新坑（2026-12-02）
+
+### 坑 33：DevEco 打开的**不是** Flutter 工程根，是 `ohos/` 子目录 ⚠️ 致命
+
+DevEco 要的是含 `AppScope/` + `entry/` + `build-profile.json5` 的那层：
+
+```
+D:\newpro\game\qipai-build\apps\client\ohos     ← File → Open 选这个
+```
+
+选到 `apps/client`（Flutter 工程根）或仓库根，DevEco 认不出是鸿蒙工程。
+`ohos/hvigorfile.ts` 挂了 `flutter-hvigor-plugin`，构建时会自动调 Flutter 引擎，
+所以**不需要**在 DevEco 里再单独跑一次 flutter build。
+
+### 坑 34：DevEco 只用它**自带**的 SDK，命令行用的补丁 SDK 它看不见 ⚠️ 致命
+
+`hvigor-ohos-plugin` 的 `Property.getHosSdkDir()` 读的是**环境变量 `DEVECO_SDK_HOME`**，
+且 HarmonyOS 工程分支下**根本不读** `local.properties` 的 `hwsdk.dir`
+（`_readFile()` 在 `_isHarmonyOS=true` 时直接返回空串）。
+
+后果：命令行构建走 `DEVECO_SDK_HOME=D:\newpro\game\harmony_sdk`（已补 autoFill），
+DevEco GUI 构建却走 `D:\Program Files\Huawei\DevEco Studio\sdk`（未补）→
+`assembleHap` 阶段 15 个 ArkTS 编译错误。
+
+`Program Files` 对普通用户**不可写**（实测 `WriteAllText` 与 `File.Open(ReadWrite)` 均
+Access Denied），所以必须**提权**打一次补丁：
+
+```bat
+tools\patch_deveco_sdk.bat      # 自带 UAC 提权，跑完重启 DevEco
+```
+
+### 坑 35：命令行 hvigor **能**解密 DevEco 写进配置里的加密口令
+
+DevEco 的「自动签名」会把 `storePassword` / `keyPassword` 写成 `0000001A...` 这种
+加密串存进 `build-profile.json5`。实测 `flutter build hap`（去掉 `--no-codesign`）
+**能直接用这份加密口令完成签名**，产出 `entry-default-signed.hap` —— 不需要解密。
+
+所以命令行也能出可安装包，前提是 `build-profile.json5` 里的 `signingConfig`
+指向一个真实存在的签名配置。
+
+### 坑 36：`.p7b` 把包名和设备 UDID 都写死了 ⚠️ 致命
+
+本机现有的调试证书描述文件（`~/.ohos/config/ces_MyApplication2_*.p7b`）里：
+
+```json
+"bundle-info": { "bundle-name": "com.mama.tetrisgame" },
+"debug-info": { "device-ids": ["8344475168...", "454D5505...EB826A6C57024DB48ECE4BBD2682854E00000000000"] }
+```
+
+- `bundle-name` 是**之前那个俄罗斯方块工程**的包名，跟本项目
+  `com.example.qipai_client` 对不上 → 这份材料**装不上本项目**。
+- 第二个 device-id 去掉尾部 11 个 0 正好是 Mate 602 模拟器的 uuid
+  `eb826a6c-5702-4db4-8ece-4bbd2682854e` → 模拟器**在白名单里**。
+
+结论：要让本项目能装上，要么在 DevEco 里给 `com.example.qipai_client` 重新自动签名，
+要么临时把 `AppScope/app.json5` 的 `bundleName` 改成 `com.mama.tetrisgame` 借用这份材料。
+（后者仅用于打通调试链路，不能作为发布包名。）
+
+另外：**先连设备再点自动签名** —— UDID 是在签名那一刻写进 `.p7b` 的，
+顺序反了就得重新签一次。
+
+### 坑 37：模拟器是 x86_64，HAP 默认 arm64 → 装不上 ⚠️ 致命
+
+DevEco 的模拟器镜像 `hw.cpu.arch=x86_64`，而 `flutter build hap` 默认
+`--target-platform ohos-arm64`。直接装会报：
+
+```
+code:9568347 install parse native so failed.
+In the module named entry, the Abi type supported by the device does not
+match the Abi type configured in the C++ project.
+```
+
+命令行构建必须加 `--target-platform ohos-x64`（`tools\build_ohos_x64.bat`）。
+DevEco GUI 构建会按已连接设备自动选 ABI，不用管。
+
+### 坑 38：命令行起模拟器，`instancePath` 要指**父目录**
+
+```bat
+:: ❌ 报 "Mate 602" is not found. Please create the device(folder):
+::    ".../deployed/Mate 602/Mate 602"
+Emulator.exe -start "Mate 602" -instancePath "C:\...\Emulator\deployed\Mate 602"
+
+:: ✅
+Emulator.exe -start "Mate 602" -instancePath "C:\...\Emulator\deployed"
+```
+
+另外两件事：
+- 首次启动前要 `-license accept`（否则直接退出）。
+- 父进程会立刻退出、子进程才真正起模拟器，**别用父进程 PID 判断死活**。
+- 模拟器 hdc 监听 **5555**，连接用 `hdc tconn 127.0.0.1:5555`（不是 `connect`）。
+
+### 坑 39：模拟器会把主机内存吃干，guest 起不来
+
+日志里出现
+`[QemuManager.cpp(HostFreeMemMonitor:797)] The host computer's memory is ： 1452 ,which is less than 3(GB)`
+时，guest OS 起不来，hdc 端口不会出现。本机总内存 31.3GB，但 DevEco + Docker(WSL 3.1GB)
++ 其它常驻一起占掉后只剩 3GB 出头。
+
+对策：起模拟器前先腾出 **≥3GB 可用内存**；实在腾不出来可以把实例的
+`config.ini` 里 `hw.ramSize` 从 `4096` 改成 `2048` 再启动。
+
+### 坑 40：模拟器首次启动要 3~5 分钟，别急着判死
+
+它会依次校验 `userdata.img` / `sys_prod.img` / `system.img`（日志里
+`CheckImage.cpp(CheckSign:127) finish check image`），这一步**不做任何网络通信也不看屏幕**，
+看起来像卡死了，实际是在慢慢算镜像签名。校验完才开始真正开机。
+
+---

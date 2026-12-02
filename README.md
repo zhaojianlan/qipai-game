@@ -175,6 +175,68 @@ tools\build_ohos_ascii.bat release
 > 只能由开发者在 DevEco Studio 里勾选
 > `File → Project Structure → Signing Configs → Automatically generate signature` 生成。
 
+### 在 DevEco Studio 里打开并调试
+
+DevEco 要打开的是 **DevEco 工程根**，不是 Flutter 工程根：
+
+```
+D:\newpro\game\qipai-build\apps\client\ohos      ← File → Open 选这个
+```
+
+里面是 `AppScope/` + `entry/` + `build-profile.json5` 这套 DevEco 结构，
+`ohos/hvigorfile.ts` 挂了 `flutter-hvigor-plugin`，构建时会自动调 Flutter 引擎。
+
+**打开前必须先做两件事**，否则 Build 一定失败：
+
+| # | 动作 | 不做的后果 |
+|---|---|---|
+| 1 | 管理员运行 `tools\patch_deveco_sdk.bat` | DevEco 只用它**自带**的 SDK（`Program Files` 下不可写），autoFill 类型声明没补 → `assembleHap` 阶段 15 个 ArkTS 编译错误 |
+| 2 | `File → Project Structure → Signing Configs → 勾「自动签名」` | 装不上（缺 `.p7b`）。**顺序：先让设备连上，再点自动签名**，设备 UDID 才会写进 `.p7b` 白名单 |
+
+调试顺序：
+
+```
+1. Device Manager 起模拟器（Mate 602，API 24，x86_64）
+2. 顶部设备下拉选中它
+3. ▶ Run  →  DevEco 自动出 x64 变体并安装
+```
+
+> ⚠️ **起模拟器前先腾出 ≥3GB 可用内存。** 内存不够时 guest OS 起不来
+> （日志：`The host computer's memory is ： 1452 ,which is less than 3(GB)`），
+> 表现是 hdc 端口一直不出现。首次启动还要 3~5 分钟做镜像签名校验，别急着判死。
+
+命令行等价物（模拟器 x86_64，务必加 `--target-platform ohos-x64`）：
+
+```bash
+# 起模拟器（注意 instancePath 要指“父目录”，指到实例目录会报 not found）
+"D:\Program Files\Huawei\DevEco Studio\tools\emulator\Emulator.exe" -start "Mate 602" \
+  -instancePath "C:\Users\27930\AppData\Local\Huawei\Emulator\deployed" \
+  -imageRoot "C:\Users\27930\AppData\Local\Huawei\Sdk"
+
+# 连上（模拟器监听 5555，用 tconn 不是 connect）
+hdc tconn 127.0.0.1:5555
+
+# 构建 x64 调试包并安装
+tools\build_ohos_x64.bat debug
+hdc install -r D:\newpro\game\qipai-build\apps\client\build\ohos\hap\entry-default-unsigned.hap
+```
+
+> ✅ **已实测跑通**：x64 debug HAP 构建 → 签名 → 装进 Mate 602 模拟器 →
+> 拉起 → 大厅界面完整渲染（斗地主 / 三打哈 两张卡 + 余额、积分、头衔、签到入口）。
+>
+> ⚠️ **本机现有的 `.p7b` 绑的是 `com.mama.tetrisgame`**（之前那个俄罗斯方块工程），
+> 跟本项目 `com.example.qipai_client` 对不上 → 要么在 DevEco 里给本包名重新自动签名，
+> 要么临时改 `AppScope/app.json5` 的 `bundleName` 借用这份材料打通链路。
+> 详见 DESIGN.md 坑 36。
+>
+> ⚠️ **`qipai-build` 是副本，不是源码。** DevEco 里改的东西不会回到仓库；
+> Dart 代码要改 `D:\newpro\game\棋牌游戏\apps\client\lib\`，改完跑
+> `python tools/sync_ohos_ascii.py` 再回 DevEco 构建。
+>
+> ⚠️ **DevEco 只能断 ArkTS 断点**（`EntryAbility.ets` / `Index.ets`），
+> 业务逻辑全在 Dart 侧 → Dart 断点用 VS Code + Flutter 扩展
+> （SDK 指 `D:\newpro\game\flutter_ohos`），`flutter run -d 127.0.0.1:5555`。
+
 ## 环境
 
 - Flutter **3.50.1**（鸿蒙需换用 OpenHarmony-SIG 的 `flutter_flutter` 分支，见 DESIGN.md §1.1）
