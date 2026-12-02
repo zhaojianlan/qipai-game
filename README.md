@@ -94,6 +94,7 @@ assets/chars/drafts/       早期人物方向稿（历史对照）
 | GitHub Actions CI | ⚠️ | 工作流已写好（`.github/workflows/ci.yml`），但**连接器推不上去**（见下） |
 | Android APK | ✅ | release |
 | 鸿蒙 HAP | ✅ | debug / release，免签名（签名需华为开发者账号） |
+| **鸿蒙模拟器实跑** | ✅ | x64 debug HAP → 签名 → 装进 DevEco 模拟器（Mate 602 / API 24）→ 大厅 + 斗地主牌桌实测渲染正常 |
 | **真机两机联机** | ⏳ | 协议与逻辑已通，**还没在两台真机上跑过一整局** |
 
 ### 构建产物

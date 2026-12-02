@@ -587,123 +587,151 @@ class _SelfPanel extends StatelessWidget {
           width: 1,
         ),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppTheme.jade,
-                  border: Border.all(
-                    color: AppTheme.goldDim.withValues(alpha: 0.9),
-                    width: 1.4,
-                  ),
-                ),
-                child: const Icon(
-                  Icons.person,
-                  color: AppTheme.goldLight,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
+      child: LayoutBuilder(
+        builder: (context, c) {
+          // 横屏可用高度只有 ~370 逻辑像素，这个面板的内容几乎顶满。
+          // 真机的字体度量比测试环境略高（同一份字体文件，但行高取值不同），
+          // 就会多出零点几像素 → RenderFlex 溢出，真机上出现黄黑溢出条，
+          // 底部的「点击手牌选择」提示会被顶出可视区。
+          //
+          // 这里把内容按可用高度整体缩放：放得下就原尺寸，放不下就等比缩小，
+          // 永远不会溢出。（FittedBox 给子节点无界约束，Column 用 min 尺寸。）
+          return ClipRect(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.topLeft,
+              child: SizedBox(
+                width: c.maxWidth,
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(
-                      '本地玩家',
-                      style: AppTheme.font(
-                        const TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.textPrimary,
+                    Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: AppTheme.jade,
+                            border: Border.all(
+                              color: AppTheme.goldDim.withValues(alpha: 0.9),
+                              width: 1.4,
+                            ),
+                          ),
+                          child: const Icon(
+                            Icons.person,
+                            color: AppTheme.goldLight,
+                            size: 22,
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '本地玩家',
+                                style: AppTheme.font(
+                                  const TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              Text(
+                                '剩牌 $handCount',
+                                style: AppTheme.font(
+                                  TextStyle(
+                                    fontSize: 10,
+                                    color: AppTheme.textSecondary
+                                        .withValues(alpha: 0.75),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 8),
+                    // 头衔 + 钱包（**真实数值**，来自全局档案 ProfileScope）
+                    AnimatedBuilder(
+                      animation: ProfileScope.instance,
+                      builder: (context, _) {
+                        final p = ProfileScope.instance.profile;
+                        final tier = p.currentTitle;
+                        return Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Color(
+                                  tier.colorValue,
+                                ).withValues(alpha: 0.16),
+                                borderRadius: BorderRadius.circular(
+                                  AppTheme.radiusSm,
+                                ),
+                                border: Border.all(
+                                  color: Color(
+                                    tier.colorValue,
+                                  ).withValues(alpha: 0.7),
+                                ),
+                              ),
+                              child: Text(
+                                '${tier.name} · ${p.score} 分',
+                                style: AppTheme.font(
+                                  const TextStyle(
+                                    fontSize: 10,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppTheme.goldLight,
+                                  ),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                _WalletChip(
+                                  icon: Icons.monetization_on_outlined,
+                                  value: '${p.wallet.coins}',
+                                  label: '币',
+                                ),
+                                const SizedBox(width: 6),
+                                _WalletChip(
+                                  icon: Icons.star_outline,
+                                  value: '${p.wallet.points}',
+                                  label: '分',
+                                ),
+                              ],
+                            ),
+                          ],
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 6),
                     Text(
-                      '剩牌 $handCount',
+                      selectedCount > 0 ? '已选 $selectedCount 张' : '点击手牌选择',
                       style: AppTheme.font(
                         TextStyle(
-                          fontSize: 10,
-                          color: AppTheme.textSecondary.withValues(alpha: 0.75),
+                          fontSize: 11,
+                          color: selectedCount > 0
+                              ? AppTheme.goldLight
+                              : AppTheme.textSecondary.withValues(alpha: 0.6),
                         ),
                       ),
                     ),
                   ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          // 头衔 + 钱包（**真实数值**，来自全局档案 ProfileScope）
-          AnimatedBuilder(
-            animation: ProfileScope.instance,
-            builder: (context, _) {
-              final p = ProfileScope.instance.profile;
-              final tier = p.currentTitle;
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 6,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Color(tier.colorValue).withValues(alpha: 0.16),
-                      borderRadius: BorderRadius.circular(AppTheme.radiusSm),
-                      border: Border.all(
-                        color: Color(tier.colorValue).withValues(alpha: 0.7),
-                      ),
-                    ),
-                    child: Text(
-                      '${tier.name} · ${p.score} 分',
-                      style: AppTheme.font(
-                        const TextStyle(
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                          color: AppTheme.goldLight,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      _WalletChip(
-                        icon: Icons.monetization_on_outlined,
-                        value: '${p.wallet.coins}',
-                        label: '币',
-                      ),
-                      const SizedBox(width: 6),
-                      _WalletChip(
-                        icon: Icons.star_outline,
-                        value: '${p.wallet.points}',
-                        label: '分',
-                      ),
-                    ],
-                  ),
-                ],
-              );
-            },
-          ),
-          const Spacer(),
-          Text(
-            selectedCount > 0 ? '已选 $selectedCount 张' : '点击手牌选择',
-            style: AppTheme.font(
-              TextStyle(
-                fontSize: 11,
-                color: selectedCount > 0
-                    ? AppTheme.goldLight
-                    : AppTheme.textSecondary.withValues(alpha: 0.6),
-              ),
             ),
-          ),
-        ],
+          );
+        },
       ),
     );
   }

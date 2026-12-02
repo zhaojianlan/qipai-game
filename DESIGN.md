@@ -1029,4 +1029,25 @@ Emulator.exe -start "Mate 602" -instancePath "C:\...\Emulator\deployed"
 `CheckImage.cpp(CheckSign:127) finish check image`），这一步**不做任何网络通信也不看屏幕**，
 看起来像卡死了，实际是在慢慢算镜像签名。校验完才开始真正开机。
 
+### 坑 41：测试环境不溢出，真机会溢出 —— 横屏高度容差只有零点几像素 ⚠️ 静默错误
+
+在 DevEco 模拟器（HarmonyOS 6.1.1 / x86_64 / 1216×2688 @520dpi）上跑牌桌页，
+左栏「本地玩家」面板出现：
+
+```
+BOTTOM OVERFLOWED BY 0.686 PIXELS
+```
+
+底部的「点击手牌选择」提示被顶出可视区，debug 模式下还多一条黄黑溢出条。
+**同样的页面在 `flutter test` 的快照（2340×1080 @3x = 780×360 逻辑像素）里完全正常**，
+快照 PNG 里连溢出条都没有 —— 因为两边的**字体行高度量不同**，而面板内容几乎顶满可用高度。
+
+修法：把面板内容包进 `LayoutBuilder` + `FittedBox(fit: BoxFit.scaleDown)`，
+`Spacer` 换成固定 `SizedBox`（`Spacer` 需要有界高度，`FittedBox` 给的是无界约束），
+外层 `SizedBox(width: c.maxWidth)` 保住宽度有界（面板里的 `_WalletChip` 用了 `Expanded`）。
+放得下就原尺寸，放不下就等比缩小，**永远不会溢出**。
+
+教训：**快照测试通过 ≠ 真机不溢出。** 横屏逻辑高度只有 ~370，
+凡是「固定高度 + 一堆文字」堆起来的侧栏，都要按可用高度自适应，不能写死。
+
 ---
